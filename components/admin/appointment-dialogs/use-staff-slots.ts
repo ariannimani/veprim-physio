@@ -4,17 +4,17 @@ import type { Slot } from "@/lib/booking/slots";
 import { isDateKey } from "@/lib/dates";
 import type { AdminCopy } from "@/data/admin";
 
-/** The free start times for a service on a date, as staff see them. */
+/** The free start times for a service on a date in one doctor's diary, as staff see them. */
 export function useStaffSlots(ignoreAppointmentId?: string) {
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const request = useRef(0);
 
-  async function load(serviceId: string, date: string) {
+  async function load(serviceId: string, doctorId: string, date: string) {
     const current = ++request.current;
     setSlots(null);
     if (!isDateKey(date)) return;
     try {
-      const result = await api.getStaffSlots(serviceId, date, ignoreAppointmentId);
+      const result = await api.getStaffSlots(serviceId, doctorId, date, ignoreAppointmentId);
       if (current === request.current) setSlots(result);
     } catch {
       if (current === request.current) setSlots([]);

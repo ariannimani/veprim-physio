@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseServiceInput, serviceId, sniffPhoto } from "../lib/booking/services";
+import { DEFAULT_SERVICE_MINUTES, bookingMinutes, parseServiceInput, serviceId, sniffPhoto } from "../lib/booking/services";
 
 const empty = { sq: "", en: "" };
 const good = {
@@ -25,11 +25,20 @@ describe("parseServiceInput", () => {
     expect(parseServiceInput({ ...good, priceEur: 12.5 })).toBeNull();
     expect(parseServiceInput({ ...good, priceEur: "40" })).toBeNull();
     expect(parseServiceInput({ ...good, active: 1 })).toBeNull();
+    expect(parseServiceInput({ ...good, minutes: undefined })).toBeNull();
     expect(parseServiceInput({ ...good, tone: "red" })).toBeNull();
     expect(parseServiceInput({ ...good, featured: "yes" })).toBeNull();
     expect(parseServiceInput({ ...good, description: { sq: "x".repeat(401), en: "" } })).toBeNull();
     expect(parseServiceInput({ ...good, photoAlt: undefined })).toBeNull();
     expect(parseServiceInput(null)).toBeNull();
+  });
+});
+
+describe("optional duration", () => {
+  it("accepts a service with no duration, which books the default length", () => {
+    expect(parseServiceInput({ ...good, minutes: null })?.minutes).toBeNull();
+    expect(bookingMinutes({ minutes: null })).toBe(DEFAULT_SERVICE_MINUTES);
+    expect(bookingMinutes({ minutes: 45 })).toBe(45);
   });
 });
 

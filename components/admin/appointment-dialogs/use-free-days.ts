@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { api, type Appointment, type Schedule } from "@/lib/api";
+import { bookingMinutes } from "@/lib/booking/services";
 import { computeSlots } from "@/lib/booking/slots";
 import { addDays, addMonths, clinicNow, daysInMonth, isoWeekday, parseKey, toKey, type DateKey } from "@/lib/dates";
 import { useAdmin } from "../context";
@@ -16,8 +17,9 @@ async function fetchMonth(anyDay: DateKey): Promise<Month> {
   return { key: from.slice(0, 7), schedule, appointments };
 }
 
-function hasFreeTime(month: Month, minutes: number, date: DateKey, ignoreAppointmentId?: string) {
-  const busy = month.appointments.filter((a) => a.date === date && a.status !== "cancelled" && a.id !== ignoreAppointmentId);
+function hasFreeTime(month: Month, minutes: number, doctorId: string, date: DateKey, ignoreAppointmentId?: string) {
+  // Only this doctor's appointments take their time; another doctor may see someone at the same hour.
+  const busy = month.appointments.filter((a) => a.date === date && a.doctorId === doctorId && a.status !== "cancelled" && a.id !== ignoreAppointmentId);
   return computeSlots({
     date,
     minutes,
@@ -30,17 +32,20 @@ function hasFreeTime(month: Month, minutes: number, date: DateKey, ignoreAppoint
 }
 
 /**
- * Which days of the calendar's month still have a free time for a service, as
- * staff see them. It loads the month's appointments when the calendar opens
+ * Which days of the calendar's month still have a free time for a service in
+ * one doctor's diary, as staff see them. It loads the month's appointments when the calendar opens
  * or turns the page, and runs the same slot rules the server uses. Until a
  * month has loaded, or if loading fails, no day is disabled: the server
  * still checks every booking.
  */
-export function useFreeDays(serviceId: string, ignoreAppointmentId?: string) {
+export function useFreeDays(serviceId: string, doctorId: string, ignoreAppointmentId?: string) {
   const { services } = useAdmin();
   const [month, setMonth] = useState<Month | null>(null);
   const request = useRef(0);
-  const minutesOf = (id: string) => services.find((s) => s.id === id)?.minutes;
+  const minutesOf = (id: string) => {
+    const service = services.find((s) => s.id === id);
+    return service ? bookingMinutes(service) : undefined;
+  };
   const minutes = minutesOf(serviceId);
 
   async function loadMonth(anyDay: DateKey) {
@@ -55,11 +60,11 @@ export function useFreeDays(serviceId: string, ignoreAppointmentId?: string) {
 
   function isDisabled(date: DateKey) {
     if (!month || !minutes || !date.startsWith(month.key)) return false;
-    return !hasFreeTime(month, minutes, date, ignoreAppointmentId);
+    return !hasFreeTime(month, minutes, doctorId, date, ignoreAppointmentId);
   }
 
-  /** The first day from `from` with a free time for the service, within a few months; null if none or it cannot be loaded. */
-  async function firstFree(from: DateKey, forServiceId = serviceId): Promise<DateKey | null> {
+  /** The first day from `from` with a free time for the service and doctor, within a few months; null if none or it cannot be loaded. */
+  async function firstFree(from: DateKey, forServiceId = serviceId, forDoctorId = doctorId): Promise<DateKey | null> {
     const length = minutesOf(forServiceId);
     if (!length) return null;
     try {
@@ -68,7 +73,7 @@ export function useFreeDays(serviceId: string, ignoreAppointmentId?: string) {
         const { year, month: m } = parseKey(`${loaded.key}-01`);
         const last = toKey(year, m, daysInMonth(year, m));
         for (let day = i === 0 ? from : `${loaded.key}-01`; day <= last; day = addDays(day, 1)) {
-          if (hasFreeTime(loaded, length, day, ignoreAppointmentId)) return day;
+          if (hasFreeTime(loaded, length, forDoctorId, day, ignoreAppointmentId)) return day;
         }
       }
     } catch {

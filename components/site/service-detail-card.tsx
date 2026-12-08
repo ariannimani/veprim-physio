@@ -38,7 +38,7 @@ export function ServiceDetailCard({ service, lang, labels, pricePending = false 
         <h2 className="type-display-sm text-[26px]">{service.name[lang]}</h2>
         <p className="text-[15px] leading-[1.75] text-ink-muted">{service.description[lang] || service.summary[lang]}</p>
         <dl className="mt-auto flex gap-8 self-stretch border-t border-line pt-4">
-          <ServiceFact label={labels.duration} value={pricePending ? undefined : formatMinutes(service.minutes)} />
+          {service.minutes !== null ? <ServiceFact label={labels.duration} value={pricePending ? undefined : formatMinutes(service.minutes)} /> : null}
           <ServiceFact label={labels.price} value={pricePending ? undefined : formatEur(service.priceEur, lang)} />
         </dl>
         <ButtonLink href={`/${lang}/book/?service=${service.id}`} size="sm" aria-label={`${labels.book}: ${service.name[lang]}`}>

@@ -56,7 +56,8 @@ export function BookingFlow({ lang }: { lang: Locale }) {
   const total = service ? formatEur(service.priceEur, lang) : "—";
   const review: DetailEntry[] = [
     [t.service, serviceName],
-    [t.duration, service ? formatMinutes(service.minutes) : ""],
+    // A service with no duration set shows no duration line.
+    ...(service?.minutes == null ? [] : ([[t.duration, formatMinutes(service.minutes)]] as DetailEntry[])),
     [t.date, dateLabel],
     [t.time, time ?? ""],
     [t.patient, patient.name],

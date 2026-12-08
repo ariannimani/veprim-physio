@@ -29,3 +29,36 @@ export function timeAxis(schedule: Schedule, appointments: Appointment[]) {
   const hours = Array.from({ length: (end - start) / 60 }, (_, i) => start + i * 60);
   return { start, end, hours };
 }
+
+export type Lane = { lane: number; lanes: number };
+
+/**
+ * Side-by-side columns for a day's appointments. Two doctors can see patients
+ * at the same time, so appointments may overlap: each group of overlapping
+ * ones shares the day's width, and each takes the first column free at its
+ * start. Appointments that overlap nothing keep the full width.
+ */
+export function layoutLanes(appointments: Appointment[]) {
+  const sorted = [...appointments].sort((a, b) => toMinutes(a.time) - toMinutes(b.time) || b.minutes - a.minutes);
+  const result = new Map<string, Lane>();
+  let group: { id: string; lane: number }[] = [];
+  let laneEnds: number[] = [];
+  let groupEnd = -1;
+  const closeGroup = () => {
+    for (const item of group) result.set(item.id, { lane: item.lane, lanes: laneEnds.length });
+    group = [];
+    laneEnds = [];
+  };
+  for (const a of sorted) {
+    const start = toMinutes(a.time);
+    const end = start + a.minutes;
+    if (start >= groupEnd) closeGroup();
+    let lane = laneEnds.findIndex((laneEnd) => laneEnd <= start);
+    if (lane === -1) lane = laneEnds.push(end) - 1;
+    else laneEnds[lane] = end;
+    group.push({ id: a.id, lane });
+    groupEnd = Math.max(groupEnd, end);
+  }
+  closeGroup();
+  return result;
+}

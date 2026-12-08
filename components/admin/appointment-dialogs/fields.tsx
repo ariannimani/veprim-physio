@@ -67,6 +67,29 @@ export function DateField({ value, error, onChange, freeDays }: DateFieldProps) 
   );
 }
 
+/**
+ * Which doctor's diary the appointment goes in. Hidden while the clinic has
+ * one doctor, unless the appointment is with someone no longer active.
+ * Offers the active doctors, plus `current` (the appointment's own doctor).
+ */
+export function DoctorField({ value, onChange, current }: { value: string; onChange: (doctorId: string) => void; current?: string }) {
+  const { t, doctors } = useAdmin();
+  const offered = doctors.filter((d) => d.active || d.id === current);
+  if (offered.length < 2) return null;
+  return (
+    <Field label={t.doctor}>
+      {(ids) => (
+        <Select
+          {...ids}
+          value={value}
+          onChange={onChange}
+          options={offered.map((d) => ({ value: d.id, label: d.active ? d.name : `${d.name} (${t.docInactive})` }))}
+        />
+      )}
+    </Field>
+  );
+}
+
 export function TimeField({ slots, value, error, onChange, current }: { slots: Slot[] | null; value: string; error?: string; onChange: (time: string) => void; current?: string }) {
   const { t } = useAdmin();
   return (

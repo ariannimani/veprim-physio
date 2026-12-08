@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Notice, RetryNotice } from "@/components/ui/notice";
 import { clearPublicServices } from "@/components/site/use-public-services";
-import { api, ApiError, type Appointment, type ServiceRecord } from "@/lib/api";
+import { api, ApiError, type Appointment, type Doctor, type ServiceRecord } from "@/lib/api";
 import type { Locale } from "@/lib/i18n";
 import { formatShortDate } from "@/lib/dates";
 import { AppointmentDialog, NewAppointmentDialog } from "../appointment-dialogs";
@@ -23,12 +23,13 @@ export function AdminShell({ lang, children }: { lang: Locale; children: ReactNo
   const [auth, setAuth] = useState<"checking" | "out" | "in" | "error">("checking");
   const [authAttempt, setAuthAttempt] = useState(0);
   const [services, setServices] = useState<ServiceRecord[] | null>(null);
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [servicesFailed, setServicesFailed] = useState(false);
   const [servicesVersion, setServicesVersion] = useState(0);
   const [version, setVersion] = useState(0);
   const [signOutFailed, setSignOutFailed] = useState(false);
   const [selected, setSelected] = useState<Appointment | null>(null);
-  const [creating, setCreating] = useState<{ date?: string } | null>(null);
+  const [creating, setCreating] = useState<{ date?: string; doctorId?: string } | null>(null);
   const [justSaved, setJustSaved] = useState<Appointment | null>(null);
   const [savedNote, setSavedNote] = useState<Appointment | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -55,10 +56,12 @@ export function AdminShell({ lang, children }: { lang: Locale; children: ReactNo
   useEffect(() => {
     if (auth !== "in") return;
     let current = true;
-    api.listAllServices().then(
-      (list) => {
+    // Services and doctors name what the diary shows, so both arrive before it is drawn.
+    Promise.all([api.listAllServices(), api.listDoctors()]).then(
+      ([list, doctorList]) => {
         if (!current) return;
         setServices(list);
+        setDoctors(doctorList);
         setServicesFailed(false);
       },
       (error: unknown) => {
@@ -84,6 +87,7 @@ export function AdminShell({ lang, children }: { lang: Locale; children: ReactNo
     t,
     services: services ?? [],
     servicesReady: services !== null,
+    doctors,
     version,
     changed: () => setVersion((n) => n + 1),
     servicesChanged: () => {
@@ -93,7 +97,7 @@ export function AdminShell({ lang, children }: { lang: Locale; children: ReactNo
     },
     sessionEnded,
     openAppointment: setSelected,
-    openNewAppointment: (date) => setCreating({ date }),
+    openNewAppointment: (date, doctorId) => setCreating({ date, doctorId }),
     justSaved,
   };
 
@@ -152,6 +156,7 @@ export function AdminShell({ lang, children }: { lang: Locale; children: ReactNo
       {creating ? (
         <NewAppointmentDialog
           initialDate={creating.date}
+          initialDoctorId={creating.doctorId}
           onClose={() => setCreating(null)}
           onCreated={(appointment) => {
             setCreating(null);

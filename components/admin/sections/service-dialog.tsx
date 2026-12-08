@@ -41,7 +41,7 @@ const fromService = (s: ServiceRecord): Form => ({
   altEn: s.photoAlt.en,
   tone: s.tone,
   featured: s.featured,
-  minutes: String(s.minutes),
+  minutes: s.minutes === null ? "" : String(s.minutes),
   price: String(s.priceEur),
   active: s.active,
 });
@@ -53,7 +53,8 @@ const toInput = (f: Form) =>
     photoAlt: { sq: f.altSq, en: f.altEn },
     tone: f.tone,
     featured: f.featured,
-    minutes: Number(f.minutes),
+    // Empty: no duration (bookings then take the default length).
+    minutes: f.minutes.trim() === "" ? null : Number(f.minutes),
     priceEur: f.price.trim() === "" ? NaN : Number(f.price),
     active: f.active,
   });
@@ -76,11 +77,11 @@ function TextField({ label, value, max, error, hint, multiline = false, onChange
   );
 }
 
-type NumberFieldProps = { label: string; value: string; min: number; max: number; step: number; onChange: (value: string) => void };
+type NumberFieldProps = { label: string; hint?: string; value: string; min: number; max: number; step: number; onChange: (value: string) => void };
 
-function NumberField({ label, value, min, max, step, onChange }: NumberFieldProps) {
+function NumberField({ label, hint, value, min, max, step, onChange }: NumberFieldProps) {
   return (
-    <Field label={label}>
+    <Field label={label} hint={hint}>
       {(ids) => <Input {...ids} type="number" inputMode="numeric" min={min} max={max} step={step} value={value} onChange={(e) => onChange(e.target.value)} />}
     </Field>
   );
@@ -180,7 +181,7 @@ export function ServiceDialog({ service, onClose }: { service?: ServiceRecord; o
       </div>
 
       <FieldRow>
-        <NumberField label={t.durationMin} value={form.minutes} min={BLOCK_MINUTES} max={240} step={BLOCK_MINUTES} onChange={(minutes) => set({ minutes })} />
+        <NumberField label={t.durationMin} hint={t.durationHint} value={form.minutes} min={BLOCK_MINUTES} max={240} step={BLOCK_MINUTES} onChange={(minutes) => set({ minutes })} />
         <NumberField label={t.priceEur} value={form.price} min={0} max={1000} step={1} onChange={(price) => set({ price })} />
       </FieldRow>
       <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold">

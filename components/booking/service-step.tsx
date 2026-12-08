@@ -21,7 +21,7 @@ function ServiceOption({ option, lang, checked, onPick }: ServiceOptionProps) {
         <strong className="text-[17px] whitespace-nowrap">{formatEur(option.priceEur, lang)}</strong>
       </span>
       <span className="text-sm leading-[1.6] text-ink-muted">{option.summary[lang]}</span>
-      <span className="text-[13px] font-semibold text-ink-label">{formatMinutes(option.minutes)}</span>
+      {option.minutes !== null ? <span className="text-[13px] font-semibold text-ink-label">{formatMinutes(option.minutes)}</span> : null}
     </button>
   );
 }

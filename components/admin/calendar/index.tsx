@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { addDays, addMonths, daysInMonth, formatLongDate, formatMonth, formatShortDate, mondayOf, parseKey, toKey, type DateKey } from "@/lib/dates";
 import { useAdmin, useAdminLoad } from "../context";
-import { Loadable, Panel, Segmented } from "../parts";
+import { Select } from "@/components/ui/select";
+import { Loadable, Panel, Segmented, manyDoctors } from "../parts";
 import { useToday } from "@/hooks/use-today";
 import { visibleWeek, type View } from "./helpers";
 import { MonthGrid } from "./month-grid";
@@ -21,7 +22,11 @@ function range(view: View, anchor: DateKey): { from: DateKey; to: DateKey } {
 }
 
 export function CalendarSection() {
-  const { t, lang, version, openAppointment, openNewAppointment, justSaved } = useAdmin();
+  const ctx = useAdmin();
+  const { t, lang, version, doctors, openAppointment, openNewAppointment, justSaved } = ctx;
+  // "all", or one doctor's id: then only their diary is shown, and new appointments start with them.
+  const [doctorFilter, setDoctorFilter] = useState("all");
+  const filterDoctor = doctors.find((d) => d.id === doctorFilter)?.id;
   const today = useToday();
   // Phones start on the day view: a week of columns does not fit.
   const [view, setView] = useState<View>(() => (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches ? "day" : "week"));
@@ -70,13 +75,25 @@ export function CalendarSection() {
             {label}
           </strong>
         </div>
-        <Segmented label={t.view} value={view} onChange={setView} options={[["day", t.views.day], ["week", t.views.week], ["month", t.views.month]]} />
+        <div className="flex flex-wrap items-center gap-2">
+          {manyDoctors(ctx) ? (
+            <Select
+              aria-label={t.doctor}
+              className="min-h-11 w-auto min-w-48 py-2 font-bold"
+              value={filterDoctor ?? "all"}
+              onChange={setDoctorFilter}
+              options={[{ value: "all", label: t.allDoctors }, ...doctors.map((d) => ({ value: d.id, label: d.active ? d.name : `${d.name} (${t.docInactive})` }))]}
+            />
+          ) : null}
+          <Segmented label={t.view} value={view} onChange={setView} options={[["day", t.views.day], ["week", t.views.week], ["month", t.views.month]]} />
+        </div>
       </div>
 
       <Loadable state={state} skeleton={<CalendarSkeleton />}>
-        {(data) =>
+        {(loaded) => {
+          const data = filterDoctor ? { ...loaded, appointments: loaded.appointments.filter((a) => a.doctorId === filterDoctor) } : loaded;
           // While a new range loads, the previous range's data is still held: wait for the match.
-          data.from !== from || data.to !== to ? (
+          return data.from !== from || data.to !== to ? (
             <SkeletonGroup label={t.loading}>
               <CalendarSkeleton />
             </SkeletonGroup>
@@ -97,11 +114,12 @@ export function CalendarSection() {
               today={today}
               appointments={data.appointments}
               schedule={data.schedule}
+              showDoctor={!filterDoctor && manyDoctors(ctx)}
               onOpen={openAppointment}
-              onAdd={openNewAppointment}
+              onAdd={(date) => openNewAppointment(date, filterDoctor)}
             />
-          )
-        }
+          );
+        }}
       </Loadable>
     </Panel>
   );

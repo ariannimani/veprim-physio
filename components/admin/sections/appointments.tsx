@@ -6,7 +6,7 @@ import { api, type Appointment, type AppointmentStatus } from "@/lib/api";
 import { addDays, formatShortDate } from "@/lib/dates";
 import { useAdmin, useAdminLoad } from "../context";
 import { cn } from "@/lib/cn";
-import { ListHeader, Loadable, Panel, PaymentBadge, Segmented, StatusBadge, scrollToSaved, serviceName } from "../parts";
+import { DoctorDot, ListHeader, Loadable, Panel, PaymentBadge, Segmented, StatusBadge, doctorName, manyDoctors, scrollToSaved, serviceName } from "../parts";
 import { useToday } from "@/hooks/use-today";
 import { ListSkeleton } from "../skeletons";
 
@@ -31,7 +31,15 @@ function AppointmentRow({ appointment: a }: { appointment: Appointment }) {
           {formatShortDate(a.date, ctx.lang)} · {a.time}
         </strong>
         <span className="font-semibold max-md:order-3 max-md:col-span-2">{a.patient.name}</span>
-        <span className="text-ink-muted max-md:order-4 max-md:col-span-2">{serviceName(a, ctx)}</span>
+        <span className="text-ink-muted max-md:order-4 max-md:col-span-2">
+          {serviceName(a, ctx)}
+          {manyDoctors(ctx) ? (
+            <span className="flex items-center gap-1.5 text-[13px]">
+              <DoctorDot color={ctx.doctors.find((d) => d.id === a.doctorId)?.color ?? "teal"} />
+              {doctorName(a, ctx)}
+            </span>
+          ) : null}
+        </span>
         <span className="max-md:order-2 max-md:justify-self-end">
           <StatusBadge status={a.status} />
         </span>

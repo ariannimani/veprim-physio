@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 import { useLoad } from "@/hooks/use-load";
-import { ApiError, type Appointment, type ServiceRecord } from "@/lib/api";
+import { ApiError, type Appointment, type Doctor, type ServiceRecord } from "@/lib/api";
 import type { Locale } from "@/lib/i18n";
 import type { AdminCopy } from "@/data/admin";
 
@@ -11,17 +11,20 @@ export type AdminContext = {
   t: AdminCopy;
   /** Every service, including inactive ones, for naming old appointments. */
   services: ServiceRecord[];
-  /** False until the first list of services has arrived. */
+  /** False until the first lists of services and doctors have arrived. */
   servicesReady: boolean;
+  /** Every doctor, inactive ones too, the main doctor first. */
+  doctors: Doctor[];
   /** Increases after every change, so open views know to reload. */
   version: number;
   changed: () => void;
-  /** Call after adding or editing a service: reloads the list of services. */
+  /** Call after adding or editing a service or a doctor: reloads both lists. */
   servicesChanged: () => void;
   /** Call when the server says the staff session is over: returns to the sign-in screen. */
   sessionEnded: () => void;
   openAppointment: (appointment: Appointment) => void;
-  openNewAppointment: (date?: string) => void;
+  /** Opens the new-appointment form, on a day and with a doctor when given. */
+  openNewAppointment: (date?: string, doctorId?: string) => void;
   /** The appointment just saved, for three seconds: views make it blink. */
   justSaved: Appointment | null;
 };

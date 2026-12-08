@@ -25,7 +25,7 @@ function ServiceRow({ service, onEdit }: { service: ServiceRecord; onEdit: (serv
         <strong className="text-base">{service.name[lang]}</strong>
         {service.summary[lang] ? <span className="text-sm text-ink-muted">{service.summary[lang]}</span> : null}
       </div>
-      <span className="text-sm text-ink-muted">{formatMinutes(service.minutes)}</span>
+      {service.minutes !== null ? <span className="text-sm text-ink-muted">{formatMinutes(service.minutes)}</span> : null}
       <strong className="min-w-14 text-right">{formatEur(service.priceEur, lang)}</strong>
       <Badge tone={service.active ? "confirmed" : "neutral"}>{service.active ? t.bookable : t.notBookable}</Badge>
       <Button variant="quiet" size="sm" onClick={() => onEdit(service)}>

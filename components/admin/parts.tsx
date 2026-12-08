@@ -5,8 +5,9 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import { SkeletonGroup } from "@/components/ui/skeleton";
 import { Notice, RetryNotice } from "@/components/ui/notice";
-import type { Appointment, AppointmentStatus, PaymentStatus } from "@/lib/api";
+import type { Appointment, AppointmentStatus, DoctorColor, PaymentStatus } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { doctorPalette } from "@/lib/booking/doctors";
 import { useAdmin } from "./context";
 
 const statusTone: Record<AppointmentStatus, BadgeTone> = { confirmed: "confirmed", pending: "pending", cancelled: "neutral" };
@@ -25,6 +26,23 @@ export function PaymentBadge({ payment }: { payment: PaymentStatus }) {
 export function serviceName(appointment: Appointment, ctx: ReturnType<typeof useAdmin>) {
   return ctx.services.find((s) => s.id === appointment.serviceId)?.name[ctx.lang] ?? appointment.serviceId;
 }
+
+export function doctorName(appointment: Appointment, ctx: ReturnType<typeof useAdmin>) {
+  return ctx.doctors.find((d) => d.id === appointment.doctorId)?.name ?? "—";
+}
+
+/** The palette entry of an appointment's doctor (teal if the doctor is unknown). */
+export function doctorColor(appointment: Appointment, ctx: ReturnType<typeof useAdmin>) {
+  return doctorPalette[ctx.doctors.find((d) => d.id === appointment.doctorId)?.color ?? "teal"];
+}
+
+/** A small dot in a doctor's colour. Decorative: the doctor's name is always next to it. */
+export function DoctorDot({ color, className }: { color: DoctorColor; className?: string }) {
+  return <span aria-hidden="true" className={cn("inline-block size-2.5 flex-none rounded-full", className)} style={{ backgroundColor: doctorPalette[color].strong }} />;
+}
+
+/** Doctors are worth naming in the diary only once there is more than one. */
+export const manyDoctors = (ctx: ReturnType<typeof useAdmin>) => ctx.doctors.length > 1;
 
 export function Panel({ className, ...props }: React.ComponentProps<"section">) {
   return <section className={cn("flex flex-col gap-4 rounded-lg border border-line bg-surface p-5 sm:p-7", className)} {...props} />;

@@ -8,7 +8,7 @@ import { api, type Appointment } from "@/lib/api";
 import { isDateKey } from "@/lib/dates";
 import { useAdmin } from "../context";
 import { AppointmentFacts } from "./appointment-facts";
-import { DateField, FieldRow, TimeField } from "./fields";
+import { DateField, DoctorField, FieldRow, TimeField } from "./fields";
 import { errorText, useStaffSlots } from "./use-staff-slots";
 import { useFreeDays } from "./use-free-days";
 
@@ -17,19 +17,21 @@ export function AppointmentDialog({ appointment: initial, onClose }: { appointme
   const [appointment, setAppointment] = useState(initial);
   const [date, setDate] = useState(initial.date);
   const [time, setTime] = useState(initial.time);
+  const [doctorId, setDoctorId] = useState(initial.doctorId);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const { slots, load } = useStaffSlots(initial.id);
-  const free = useFreeDays(initial.serviceId, initial.id);
+  const free = useFreeDays(initial.serviceId, doctorId, initial.id);
   const editable = appointment.status !== "cancelled";
-  // The appointment's own day can always be picked again, even once it has passed or filled up.
-  const freeDays = { ...free, isDisabled: (day: string) => (editable && day === appointment.date ? false : free.isDisabled(day)) };
+  // Where it is now: its own day (with its own doctor) can always be picked again, even once it has passed or filled up.
+  const atHome = (day: string, doctor: string) => editable && day === appointment.date && doctor === appointment.doctorId;
+  const freeDays = { ...free, isDisabled: (day: string) => (atHome(day, doctorId) ? false : free.isDisabled(day)) };
 
   useEffect(() => {
     // Loads the free times for the appointment's own day when the dialog opens (a cancelled one needs them to be restored).
-    void load(initial.serviceId, initial.date);
+    void load(initial.serviceId, initial.doctorId, initial.date);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -48,7 +50,18 @@ export function AppointmentDialog({ appointment: initial, onClose }: { appointme
     }
   }
 
-  const moved = date !== appointment.date || time !== appointment.time;
+  const moved = date !== appointment.date || time !== appointment.time || doctorId !== appointment.doctorId;
+  const move = { date, time, doctorId };
+
+  /** A new day or doctor: its own time comes back when both are the appointment's own again. */
+  function pick(nextDate: string, nextDoctor: string) {
+    setDate(nextDate);
+    setDoctorId(nextDoctor);
+    setTime(atHome(nextDate, nextDoctor) ? appointment.time : "");
+    setSaved(false);
+    setError(null);
+    void load(appointment.serviceId, nextDoctor, nextDate);
+  }
 
   return (
     <Dialog
@@ -77,12 +90,12 @@ export function AppointmentDialog({ appointment: initial, onClose }: { appointme
             </Button>
           ) : null}
           {!editable ? (
-            <Button size="sm" onClick={() => act(() => api.restore(appointment.id, date, time), () => void load(appointment.serviceId, date))} disabled={busy || !time || !isDateKey(date)}>
+            <Button size="sm" onClick={() => act(() => api.restore(appointment.id, move), () => void load(appointment.serviceId, doctorId, date))} disabled={busy || !time || !isDateKey(date)}>
               {t.restore}
             </Button>
           ) : null}
           {editable ? (
-            <Button size="sm" onClick={() => act(() => api.reschedule(appointment.id, date, time), () => setSaved(true))} disabled={busy || !moved || !time || !isDateKey(date)}>
+            <Button size="sm" onClick={() => act(() => api.reschedule(appointment.id, move), () => setSaved(true))} disabled={busy || !moved || !time || !isDateKey(date)}>
               {t.saveRs}
             </Button>
           ) : null}
@@ -94,23 +107,13 @@ export function AppointmentDialog({ appointment: initial, onClose }: { appointme
       <div className="flex flex-col gap-3 border-t border-line pt-4">
         <strong>{editable ? t.reschedule : t.restore}</strong>
         {editable ? null : <p className="type-small text-ink-muted">{t.restoreNote}</p>}
+        <DoctorField value={doctorId} current={appointment.doctorId} onChange={(value) => pick(date, value)} />
         <FieldRow>
-          <DateField
-            freeDays={freeDays}
-            value={date}
-            onChange={(value) => {
-              setDate(value);
-              // Back on its own day, the appointment's own time comes back with it.
-              setTime(editable && value === appointment.date ? appointment.time : "");
-              setSaved(false);
-              setError(null);
-              void load(appointment.serviceId, value);
-            }}
-          />
+          <DateField freeDays={freeDays} value={date} onChange={(value) => pick(value, doctorId)} />
           <TimeField
             slots={slots}
-            // On its own day, a live appointment's time is always offered, even after it has passed.
-            current={editable && date === appointment.date ? appointment.time : undefined}
+            // On its own day with its own doctor, a live appointment's time is always offered, even after it has passed.
+            current={atHome(date, doctorId) ? appointment.time : undefined}
             value={time}
             onChange={(value) => {
               setTime(value);

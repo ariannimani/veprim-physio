@@ -1,10 +1,14 @@
 import type { DayHours } from "../../booking/slots";
+import { bookingMinutes } from "../../booking/services";
 import { openingHours } from "../../../data/clinic";
 import { launchServices as defaultServices } from "../../../data/services";
 import { addDays, clinicNow, isoWeekday } from "../../dates";
 import { demoPatients } from "../../../data/demo";
 import type { ServiceRecord } from "../types";
 import type { State } from "./state";
+
+/** The demo starts, like the real clinic, with one doctor: the main one. */
+const MAIN_DOCTOR_ID = "1";
 
 function hash(text: string) {
   let h = 7;
@@ -30,9 +34,10 @@ function seedAppointments(today: string, services: ServiceRecord[]) {
       appointments.push({
         id: `VT-${nextId++}`,
         serviceId: service.id,
+        doctorId: MAIN_DOCTOR_ID,
         date,
         time: times[(h + i * 3) % times.length],
-        minutes: service.minutes,
+        minutes: bookingMinutes(service),
         priceEur: service.priceEur,
         patient: demoPatients[(hh + i) % demoPatients.length],
         status: cancelled ? "cancelled" : "confirmed",
@@ -56,6 +61,7 @@ export function seed(): State {
   return {
     seededOn: today,
     services,
+    doctors: [{ id: MAIN_DOCTOR_ID, name: "Veprim Tigani", main: true, active: true, color: "teal" }],
     hours,
     blocked: [
       { date: addDays(today, 12), reason: "Trajnim profesional" },
@@ -64,5 +70,6 @@ export function seed(): State {
     appointments,
     audit: [],
     nextId,
+    nextDoctorId: 2,
   };
 }

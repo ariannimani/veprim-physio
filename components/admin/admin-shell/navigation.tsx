@@ -7,7 +7,7 @@ import { useEscapeKey } from "@/hooks/use-escape-key";
 import { cn } from "@/lib/cn";
 import type { Locale } from "@/lib/i18n";
 
-const sectionOrder: AdminSection[] = ["", "appointments", "patients", "services", "hours", "reports", "system"];
+const sectionOrder: AdminSection[] = ["", "appointments", "patients", "services", "doctors", "hours", "reports", "system"];
 
 const item = "flex min-h-11 flex-none items-center rounded-sm px-3.5 text-[15px] text-on-brand no-underline hover:bg-brand-line";
 

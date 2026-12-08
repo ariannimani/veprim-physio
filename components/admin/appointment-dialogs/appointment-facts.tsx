@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { formatShortDate } from "@/lib/dates";
 import { formatEur, formatMinutes } from "@/lib/format";
 import { useAdmin } from "../context";
-import { PaymentBadge, PhoneLink, StatusBadge, serviceName } from "../parts";
+import { DoctorDot, PaymentBadge, PhoneLink, StatusBadge, doctorName, manyDoctors, serviceName } from "../parts";
 
 function Fact({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
   return (
@@ -32,6 +32,12 @@ export function AppointmentFacts({ appointment }: { appointment: Appointment }) 
         <Fact label={t.service}>
           {serviceName(appointment, ctx)} · {formatMinutes(appointment.minutes)}
         </Fact>
+        {manyDoctors(ctx) ? (
+          <Fact label={t.doctor} className="flex items-center gap-2">
+            <DoctorDot color={ctx.doctors.find((d) => d.id === appointment.doctorId)?.color ?? "teal"} />
+            {doctorName(appointment, ctx)}
+          </Fact>
+        ) : null}
         <Fact label={t.when}>
           {formatShortDate(appointment.date, lang)} · {appointment.time}
         </Fact>

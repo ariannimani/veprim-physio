@@ -6,7 +6,8 @@ import { cn } from "@/lib/cn";
 import { daysInMonth, formatLongDate, isoWeekday, parseKey, toKey, type DateKey } from "@/lib/dates";
 import { weekdayShort } from "@/data/dates";
 import { useAdmin } from "../context";
-import { scrollToSaved } from "../parts";
+import { doctorPalette } from "@/lib/booking/doctors";
+import { manyDoctors, scrollToSaved } from "../parts";
 import { isClosed } from "./helpers";
 
 function WeekdayLabel({ short, full }: { short: string; full: string }) {
@@ -22,9 +23,28 @@ function LeadingCell() {
   return <span />;
 }
 
-function MonthDay({ date, today, count, closed, onOpenDay }: { date: DateKey; today: DateKey; count: number; closed: boolean; onOpenDay: (date: DateKey) => void }) {
-  const { t, lang, justSaved } = useAdmin();
+/** A day's appointments split by doctor: one small count in each doctor's colour. */
+function DoctorCounts({ appointments }: { appointments: Appointment[] }) {
+  const { doctors } = useAdmin();
+  return (
+    <span className="flex flex-wrap gap-1">
+      {doctors.map((d) => {
+        const n = appointments.filter((a) => a.doctorId === d.id).length;
+        return n ? (
+          <span key={d.id} title={d.name} className="rounded-pill px-1.5 py-0.5 text-[11px] font-bold" style={{ backgroundColor: doctorPalette[d.color].soft, boxShadow: `inset 0 0 0 1.5px ${doctorPalette[d.color].strong}` }}>
+            {n}
+          </span>
+        ) : null;
+      })}
+    </span>
+  );
+}
+
+function MonthDay({ date, today, appointments, closed, onOpenDay }: { date: DateKey; today: DateKey; appointments: Appointment[]; closed: boolean; onOpenDay: (date: DateKey) => void }) {
+  const ctx = useAdmin();
+  const { t, lang, justSaved } = ctx;
   const saved = justSaved?.date === date;
+  const count = appointments.length;
   return (
     <button
       type="button"
@@ -39,7 +59,9 @@ function MonthDay({ date, today, count, closed, onOpenDay }: { date: DateKey; to
       )}
     >
       <strong className="text-sm">{parseKey(date).day}</strong>
-      {count ? (
+      {count && manyDoctors(ctx) ? (
+        <DoctorCounts appointments={appointments} />
+      ) : count ? (
         <span className="rounded-pill bg-confirmed px-1.5 py-0.5 text-[11px] font-bold sm:px-2">
           {count}
           <span className="max-sm:hidden"> {t.apptsShort}</span>
@@ -65,7 +87,7 @@ export function MonthGrid({ anchor, today, appointments, schedule, onOpenDay }: 
         <LeadingCell key={`pad-${i}`} />
       ))}
       {days.map((date) => (
-        <MonthDay key={date} date={date} today={today} count={appointments.filter((a) => a.date === date).length} closed={isClosed(schedule, date)} onOpenDay={onOpenDay} />
+        <MonthDay key={date} date={date} today={today} appointments={appointments.filter((a) => a.date === date)} closed={isClosed(schedule, date)} onOpenDay={onOpenDay} />
       ))}
     </div>
   );

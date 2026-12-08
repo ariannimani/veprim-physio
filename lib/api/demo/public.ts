@@ -1,7 +1,7 @@
 import { computeSlots, isBookable } from "../../booking/slots";
 import { addDays, clinicNow } from "../../dates";
 import { ApiError, type ClinicApi } from "../types";
-import { addAppointment, find, slotInput, strip, validBooking } from "./rules";
+import { addAppointment, find, mainDoctor, slotInput, strip, validBooking } from "./rules";
 import { log, release, run } from "./state";
 
 const HOLD_MS = 10 * 60 * 1000;
@@ -20,17 +20,19 @@ export const publicApi: PublicApi = {
       bookableUntil: addDays(clinicNow().date, BOOKING_WINDOW_DAYS),
     })),
 
-  getSlots: (serviceId, date) => run((state) => computeSlots(slotInput(state, serviceId, date, false))),
+  // Patients only ever see, and book, the main doctor's diary.
+  getSlots: (serviceId, date) => run((state) => computeSlots(slotInput(state, serviceId, mainDoctor(state).id, date, false))),
 
   createBooking: (input) =>
     run((state) => {
       const service = state.services.find((s) => s.id === input.serviceId && s.active);
       if (!service || !validBooking(input, true)) throw new ApiError("invalid");
       if (input.date > addDays(clinicNow().date, BOOKING_WINDOW_DAYS)) throw new ApiError("closed");
-      if (!isBookable({ ...slotInput(state, service.id, input.date, false), time: input.time })) throw new ApiError("slot_taken");
+      const doctorId = mainDoctor(state).id;
+      if (!isBookable({ ...slotInput(state, service.id, doctorId, input.date, false), time: input.time })) throw new ApiError("slot_taken");
 
       const token = crypto.randomUUID();
-      const { id, holdExpiresAt } = addAppointment(state, service, input, {
+      const { id, holdExpiresAt } = addAppointment(state, service, doctorId, input, {
         status: "pending",
         payment: "pending",
         source: "online",

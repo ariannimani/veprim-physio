@@ -1,9 +1,10 @@
+import { parseDoctorInput, sortDoctors } from "../../booking/doctors";
 import { PHOTO_MAX_BYTES, parseServiceInput, serviceId, sniffPhoto } from "../../booking/services";
 import { isDateKey, isTime } from "../../dates";
 import { ApiError, type ClinicApi } from "../types";
 import { log, runStaff } from "./state";
 
-type SettingsApi = Pick<ClinicApi, "listAllServices" | "createService" | "updateService" | "uploadServicePhoto" | "removeServicePhoto" | "setHours" | "addBlockedDate" | "removeBlockedDate" | "listAudit" | "listIntegrations">;
+type SettingsApi = Pick<ClinicApi, "listDoctors" | "createDoctor" | "updateDoctor" | "setMainDoctor" | "listAllServices" | "createService" | "updateService" | "uploadServicePhoto" | "removeServicePhoto" | "setHours" | "addBlockedDate" | "removeBlockedDate" | "listAudit" | "listIntegrations">;
 
 /** Staff settings (services, hours, blocked dates) and what the dashboard reports about itself. */
 export const settingsApi: SettingsApi = {
@@ -79,6 +80,42 @@ export const settingsApi: SettingsApi = {
     runStaff((state) => {
       state.blocked = state.blocked.filter((b) => b.date !== date);
       log(state, { sq: `Bllokimi u hoq: ${date}`, en: `Block removed: ${date}` });
+    }),
+
+  listDoctors: () => runStaff((state) => sortDoctors(state.doctors)),
+
+  createDoctor: (raw) =>
+    runStaff((state) => {
+      const input = parseDoctorInput(raw);
+      if (!input) throw new ApiError("invalid");
+      const doctor = { id: String(state.nextDoctorId++), ...input, main: false };
+      state.doctors.push(doctor);
+      log(state, { sq: `Mjeku u shtua: ${doctor.name}`, en: `Doctor added: ${doctor.name}` });
+      return doctor;
+    }),
+
+  updateDoctor: (id, raw) =>
+    runStaff((state) => {
+      const input = parseDoctorInput(raw);
+      const doctor = state.doctors.find((d) => d.id === id);
+      if (!doctor) throw new ApiError("not_found");
+      // Online bookings always need someone to go to.
+      if (!input || (doctor.main && !input.active)) throw new ApiError("invalid");
+      Object.assign(doctor, input);
+      log(state, { sq: `Mjeku u ndryshua: ${doctor.name}`, en: `Doctor updated: ${doctor.name}` });
+      return doctor;
+    }),
+
+  setMainDoctor: (id) =>
+    runStaff((state) => {
+      const doctor = state.doctors.find((d) => d.id === id);
+      if (!doctor) throw new ApiError("not_found");
+      if (!doctor.active) throw new ApiError("invalid");
+      if (!doctor.main) {
+        for (const d of state.doctors) d.main = d === doctor;
+        log(state, { sq: `Rezervimet online shkojnë te: ${doctor.name}`, en: `Online bookings now go to: ${doctor.name}` });
+      }
+      return doctor;
     }),
 
   listAudit: () => runStaff((state) => state.audit),

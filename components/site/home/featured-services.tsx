@@ -22,7 +22,7 @@ function FeaturedServiceCard({ service, lang, pricePending }: { service: Service
       href={`/${lang}/book/?service=${service.id}`}
       name={service.name[lang]}
       description={service.summary[lang]}
-      duration={pricePending ? undefined : formatMinutes(service.minutes)}
+      duration={pricePending ? undefined : service.minutes === null ? null : formatMinutes(service.minutes)}
       price={pricePending ? undefined : formatEur(service.priceEur, lang)}
       photoAlt={service.photoAlt[lang]}
       photoSrc={service.photo ?? undefined}

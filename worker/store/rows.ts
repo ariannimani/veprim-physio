@@ -17,7 +17,9 @@ export type ServiceRow = {
   photo_alt_en: string;
   tone: string;
   featured: number;
+  /** The length a booking blocks: the staff's duration, or the default when `minutes_unset` is 1. */
   minutes: number;
+  minutes_unset: number;
   price_eur: number;
   active: number;
 };
@@ -26,6 +28,7 @@ export type AppointmentRow = {
   id: number;
   uid: string;
   service_id: string;
+  doctor_id: number;
   date: string;
   time: string;
   minutes: number;
@@ -50,7 +53,7 @@ export const toService = (row: ServiceRow): ServiceRecord => ({
   photoAlt: { sq: row.photo_alt_sq, en: row.photo_alt_en },
   tone: row.tone === "teal" ? "teal" : "sand",
   featured: row.featured === 1,
-  minutes: row.minutes,
+  minutes: row.minutes_unset === 1 ? null : row.minutes,
   priceEur: row.price_eur,
   active: row.active === 1,
 });
@@ -67,6 +70,7 @@ export function idFromReference(value: string) {
 export const toAppointment = (row: AppointmentRow): Appointment => ({
   id: reference(row.id),
   serviceId: row.service_id,
+  doctorId: String(row.doctor_id),
   date: row.date,
   time: row.time,
   minutes: row.minutes,

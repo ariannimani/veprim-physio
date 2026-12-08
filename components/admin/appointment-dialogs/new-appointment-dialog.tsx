@@ -11,40 +11,59 @@ import { clinicNow, isDateKey } from "@/lib/dates";
 import { formatEur, formatMinutes } from "@/lib/format";
 import { isEmail, isName, isPhone } from "@/lib/validation";
 import { useAdmin } from "../context";
-import { DateField, FieldRow, TimeField } from "./fields";
+import { DateField, DoctorField, FieldRow, TimeField } from "./fields";
 import { errorText, useStaffSlots } from "./use-staff-slots";
 import { useFreeDays } from "./use-free-days";
 
-export function NewAppointmentDialog({ initialDate, onClose, onCreated }: { initialDate?: string; onClose: () => void; onCreated: (appointment: Appointment) => void }) {
-  const { t, lang, services, changed } = useAdmin();
+type NewAppointmentProps = { initialDate?: string; initialDoctorId?: string; onClose: () => void; onCreated: (appointment: Appointment) => void };
+
+export function NewAppointmentDialog({ initialDate, initialDoctorId, onClose, onCreated }: NewAppointmentProps) {
+  const { t, lang, services, doctors, changed } = useAdmin();
+  // The doctor the calendar was showing, if active; otherwise the main doctor.
+  const startDoctor = doctors.find((d) => d.id === initialDoctorId && d.active) ?? doctors.find((d) => d.main);
   // A day the staff clicked is kept; otherwise the date stays empty until the first day with a free time is found.
-  const [form, setForm] = useState({ name: "", phone: "", email: "", serviceId: services[0]?.id ?? "", date: initialDate ?? "", time: "", payment: "clinic" as "clinic" | "paid" });
+  const [form, setForm] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    serviceId: services[0]?.id ?? "",
+    doctorId: startDoctor?.id ?? "",
+    date: initialDate ?? "",
+    time: "",
+    payment: "clinic" as "clinic" | "paid",
+  });
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { slots, load } = useStaffSlots();
-  const freeDays = useFreeDays(form.serviceId);
+  const freeDays = useFreeDays(form.serviceId, form.doctorId);
   /** Set once staff choose a date, so the first-free-day search does not override it. */
   const datePicked = useRef(!!initialDate);
   const search = useRef(0);
 
-  /** Moves the date to the first day with a free time for the service, unless staff chose one. */
-  async function goToFirstFree(serviceId: string) {
+  /** Moves the date to the first day with a free time for the service and doctor, unless staff chose one. */
+  async function goToFirstFree(serviceId: string, doctorId: string) {
     const current = ++search.current;
     const today = clinicNow().date;
-    const found = await freeDays.firstFree(today, serviceId);
+    const found = await freeDays.firstFree(today, serviceId, doctorId);
     // A newer search, or a date staff picked meanwhile, wins.
     if (current !== search.current || datePicked.current) return;
     const date = found ?? today;
     setForm((f) => ({ ...f, date, time: "" }));
-    void load(serviceId, date);
+    void load(serviceId, doctorId, date);
+  }
+
+  /** After the service or doctor changes: the times of the chosen day, or a new first free day. */
+  function refresh(serviceId: string, doctorId: string) {
+    if (datePicked.current) void load(serviceId, doctorId, form.date);
+    else void goToFirstFree(serviceId, doctorId);
   }
 
   useEffect(() => {
     // When the dialog opens: loads the free times for the clicked day, or finds the first day with any.
     if (!form.serviceId) return;
-    if (initialDate) void load(form.serviceId, initialDate);
-    else void goToFirstFree(form.serviceId);
+    if (initialDate) void load(form.serviceId, form.doctorId, initialDate);
+    else void goToFirstFree(form.serviceId, form.doctorId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -62,6 +81,7 @@ export function NewAppointmentDialog({ initialDate, onClose, onCreated }: { init
     try {
       const created = await api.createStaffBooking({
         serviceId: form.serviceId,
+        doctorId: form.doctorId,
         date: form.date,
         time: form.time,
         payment: form.payment,
@@ -72,7 +92,7 @@ export function NewAppointmentDialog({ initialDate, onClose, onCreated }: { init
     } catch (e) {
       setError(errorText(e, t));
       // Someone else may have taken the time meanwhile: show the current list.
-      void load(form.serviceId, form.date);
+      void load(form.serviceId, form.doctorId, form.date);
     } finally {
       setBusy(false);
     }
@@ -112,16 +132,23 @@ export function NewAppointmentDialog({ initialDate, onClose, onCreated }: { init
           <Select
             {...ids}
             value={form.serviceId}
-            options={services.map((service) => ({ value: service.id, label: `${service.name[lang]} · ${formatMinutes(service.minutes)} · ${formatEur(service.priceEur, lang)}` }))}
+            options={services.map((service) => ({ value: service.id, label: [service.name[lang], service.minutes !== null ? formatMinutes(service.minutes) : null, formatEur(service.priceEur, lang)].filter(Boolean).join(" · ") }))}
             onChange={(serviceId) => {
               setForm({ ...form, serviceId, time: "" });
               // A longer service may not fit the day found for the last one.
-              if (datePicked.current) void load(serviceId, form.date);
-              else void goToFirstFree(serviceId);
+              refresh(serviceId, form.doctorId);
             }}
           />
         )}
       </Field>
+      <DoctorField
+        value={form.doctorId}
+        onChange={(doctorId) => {
+          setForm({ ...form, doctorId, time: "" });
+          // Another doctor has another diary: their free times differ.
+          refresh(form.serviceId, doctorId);
+        }}
+      />
       <FieldRow>
         <DateField
           freeDays={freeDays}
@@ -130,7 +157,7 @@ export function NewAppointmentDialog({ initialDate, onClose, onCreated }: { init
           onChange={(date) => {
             datePicked.current = true;
             setForm({ ...form, date, time: "" });
-            void load(form.serviceId, date);
+            void load(form.serviceId, form.doctorId, date);
           }}
         />
         <TimeField slots={slots} value={form.time} error={timeBad ? (slots && !slots.some((s) => s.available) ? t.eClosed : t.eTime) : undefined} onChange={(time) => setForm({ ...form, time })} />

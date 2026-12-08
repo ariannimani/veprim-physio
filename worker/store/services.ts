@@ -1,5 +1,5 @@
 import type { ServiceInput } from "../../lib/api/types";
-import { PHOTO_MAX_BYTES, parseServiceInput, serviceId, sniffPhoto } from "../../lib/booking/services";
+import { DEFAULT_SERVICE_MINUTES, PHOTO_MAX_BYTES, parseServiceInput, serviceId, sniffPhoto } from "../../lib/booking/services";
 import { Failure, type Env } from "../http";
 import { auditStatement } from "./audit";
 import { toService, type ServiceRow } from "./rows";
@@ -14,13 +14,14 @@ export async function getService(env: Env, id: string) {
   return row ? toService(row) : null;
 }
 
-// The order matches ?2 … ?14 in the statements below.
+// The order matches ?2 … ?15 in the statements below.
 const columns = (input: ServiceInput) => [
   input.name.sq,
   input.name.en,
   input.summary.sq,
   input.summary.en,
-  input.minutes,
+  // No duration: store the default booking length and flag it as unset (migration 0004).
+  input.minutes ?? DEFAULT_SERVICE_MINUTES,
   input.priceEur,
   input.active ? 1 : 0,
   input.description.sq,
@@ -29,6 +30,7 @@ const columns = (input: ServiceInput) => [
   input.photoAlt.en,
   input.tone,
   input.featured ? 1 : 0,
+  input.minutes === null ? 1 : 0,
 ];
 
 export async function createService(env: Env, body: unknown, actor: string) {
@@ -39,8 +41,8 @@ export async function createService(env: Env, body: unknown, actor: string) {
   await env.DB.batch([
     // New services go to the end of the list.
     env.DB.prepare(
-      `INSERT INTO services (id, name_sq, name_en, summary_sq, summary_en, minutes, price_eur, active, description_sq, description_en, photo_alt_sq, photo_alt_en, tone, featured, sort)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, (SELECT COALESCE(MAX(sort), 0) + 1 FROM services))`,
+      `INSERT INTO services (id, name_sq, name_en, summary_sq, summary_en, minutes, price_eur, active, description_sq, description_en, photo_alt_sq, photo_alt_en, tone, featured, minutes_unset, sort)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, (SELECT COALESCE(MAX(sort), 0) + 1 FROM services))`,
     ).bind(id, ...columns(input)),
     auditStatement(env, actor, `Shërbim i ri: ${input.name.sq}`, `Service added: ${input.name.en}`),
   ]);
@@ -54,7 +56,7 @@ export async function updateService(env: Env, id: string, body: unknown, actor: 
   await env.DB.batch([
     env.DB.prepare(
       `UPDATE services SET name_sq = ?2, name_en = ?3, summary_sq = ?4, summary_en = ?5, minutes = ?6, price_eur = ?7, active = ?8,
-         description_sq = ?9, description_en = ?10, photo_alt_sq = ?11, photo_alt_en = ?12, tone = ?13, featured = ?14 WHERE id = ?1`,
+         description_sq = ?9, description_en = ?10, photo_alt_sq = ?11, photo_alt_en = ?12, tone = ?13, featured = ?14, minutes_unset = ?15 WHERE id = ?1`,
     ).bind(id, ...columns(input)),
     auditStatement(env, actor, `Shërbimi u ndryshua: ${input.name.sq}`, `Service changed: ${input.name.en}`),
   ]);

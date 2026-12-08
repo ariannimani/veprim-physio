@@ -21,11 +21,33 @@ export type ServiceRecord = {
   tone: ServiceTone;
   /** Shown among the cards on the home page. */
   featured: boolean;
-  minutes: number;
+  /** Length in minutes, shown to patients. Null: not shown, and a booking takes DEFAULT_SERVICE_MINUTES (see `bookingMinutes`). */
+  minutes: number | null;
   priceEur: number;
   /** Inactive services stay on old appointments but cannot be booked. */
   active: boolean;
 };
+
+/**
+ * Someone patients are booked with. Only staff see doctors: online bookings
+ * always go to the main doctor, and the public site never names anyone.
+ */
+export type Doctor = {
+  id: string;
+  name: string;
+  /** Online bookings go to this doctor. Exactly one doctor is main, and it is always active. */
+  main: boolean;
+  /** Inactive doctors keep their old appointments but cannot be given new ones. */
+  active: boolean;
+  /** Marks this doctor's appointments in the staff calendar and lists. */
+  color: DoctorColor;
+};
+
+/** One of the fixed palette in lib/booking/doctors.ts. */
+export type DoctorColor = "teal" | "blue" | "violet" | "rose" | "orange" | "green" | "slate" | "gold";
+
+/** What the doctor form saves. The main doctor is chosen on its own (see `setMainDoctor`). */
+export type DoctorInput = Pick<Doctor, "name" | "active" | "color">;
 
 export type AppointmentStatus = "pending" | "confirmed" | "cancelled";
 
@@ -46,6 +68,8 @@ export type Appointment = {
   /** The booking reference shown to patients and staff, e.g. "VT-1042". */
   id: string;
   serviceId: string;
+  /** Whose diary the appointment is in. Two doctors can see patients at the same time. */
+  doctorId: string;
   date: DateKey;
   time: string;
   /** Duration and price are copied at booking time, so later price changes do not rewrite history. */
@@ -58,6 +82,8 @@ export type Appointment = {
   /** For pending appointments: the slot is released after this time (ms since epoch). */
   holdExpiresAt?: number;
 };
+
+export type AppointmentMove = { date: DateKey; time: string; doctorId: string };
 
 export type BlockedDate = { date: DateKey; reason: string };
 
@@ -86,7 +112,7 @@ export type BookingInput = {
   lang: Locale;
 };
 
-export type StaffBookingInput = Omit<BookingInput, "lang"> & { payment: "clinic" | "paid" };
+export type StaffBookingInput = Omit<BookingInput, "lang"> & { doctorId: string; payment: "clinic" | "paid" };
 
 /** A booking that has been created and is waiting for payment. */
 export type PendingBooking = {
@@ -147,12 +173,14 @@ export type ClinicApi = {
   isSignedIn(): Promise<boolean>;
   listAppointments(range: { from: DateKey; to: DateKey }): Promise<Appointment[]>;
   listAllServices(): Promise<ServiceRecord[]>;
-  getStaffSlots(serviceId: string, date: DateKey, ignoreAppointmentId?: string): Promise<Slot[]>;
+  /** The free start times in one doctor's diary. */
+  getStaffSlots(serviceId: string, doctorId: string, date: DateKey, ignoreAppointmentId?: string): Promise<Slot[]>;
   createStaffBooking(input: StaffBookingInput): Promise<Appointment>;
-  reschedule(id: string, date: DateKey, time: string): Promise<Appointment>;
+  /** Moves an appointment to another time, another doctor, or both. */
+  reschedule(id: string, move: AppointmentMove): Promise<Appointment>;
   cancel(id: string): Promise<Appointment>;
-  /** Brings a cancelled appointment back, at its original time or a new one, if that time is free. */
-  restore(id: string, date: DateKey, time: string): Promise<Appointment>;
+  /** Brings a cancelled appointment back, at its original time or a new one (and doctor), if that time is free. */
+  restore(id: string, move: AppointmentMove): Promise<Appointment>;
   markPaid(id: string): Promise<Appointment>;
   markRefunded(id: string): Promise<Appointment>;
   listPatients(): Promise<PatientSummary[]>;
@@ -161,6 +189,12 @@ export type ClinicApi = {
   /** Replaces the service's photo with an image already resized in the browser (see `resizePhoto`). */
   uploadServicePhoto(id: string, photo: Blob): Promise<ServiceRecord>;
   removeServicePhoto(id: string): Promise<ServiceRecord>;
+  /** Every doctor, inactive ones too, the main doctor first. */
+  listDoctors(): Promise<Doctor[]>;
+  createDoctor(input: DoctorInput): Promise<Doctor>;
+  updateDoctor(id: string, input: DoctorInput): Promise<Doctor>;
+  /** Makes this (active) doctor the one online bookings go to. */
+  setMainDoctor(id: string): Promise<Doctor>;
   setHours(hours: DayHours[]): Promise<void>;
   addBlockedDate(blocked: BlockedDate): Promise<void>;
   removeBlockedDate(date: DateKey): Promise<void>;

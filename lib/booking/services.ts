@@ -1,6 +1,12 @@
 import type { ServiceInput } from "../api/types";
 import { isIntegerBetween } from "../validation";
-import { BLOCK_MINUTES } from "./slots";
+import { BLOCK_MINUTES, SLOT_STEP_MINUTES } from "./slots";
+
+/** How long a booking takes when its service has no duration set: one slot. */
+export const DEFAULT_SERVICE_MINUTES = SLOT_STEP_MINUTES;
+
+/** The time a booking for this service blocks in the calendar. */
+export const bookingMinutes = (service: { minutes: number | null }) => service.minutes ?? DEFAULT_SERVICE_MINUTES;
 
 export const SERVICE_NAME_MAX = 80;
 export const SERVICE_SUMMARY_MAX = 160;
@@ -50,8 +56,10 @@ export function parseServiceInput(value: unknown): ServiceInput | null {
   const { minutes, priceEur, active, featured, tone } = input;
   if (!name || !summary || !description || !photoAlt || typeof active !== "boolean" || typeof featured !== "boolean") return null;
   if (tone !== "sand" && tone !== "teal") return null;
-  if (!isIntegerBetween(minutes, BLOCK_MINUTES, 240) || minutes % BLOCK_MINUTES !== 0 || !isIntegerBetween(priceEur, 0, 1000)) return null;
-  return { name, summary, description, photoAlt, tone, featured, minutes, priceEur, active };
+  // No duration (null) is allowed; a given one must fit the 15-minute grid.
+  if (minutes !== null && (!isIntegerBetween(minutes, BLOCK_MINUTES, 240) || minutes % BLOCK_MINUTES !== 0)) return null;
+  if (!isIntegerBetween(priceEur, 0, 1000)) return null;
+  return { name, summary, description, photoAlt, tone, featured, minutes: minutes as number | null, priceEur, active };
 }
 
 /** A short, unique id for a new service, made from its English name: "Dry needling" → "dry-needling". */

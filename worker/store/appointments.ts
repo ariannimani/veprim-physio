@@ -1,10 +1,12 @@
 import { addDays, clinicNow, isDateKey, isTime } from "../../lib/dates";
+import { bookingMinutes } from "../../lib/booking/services";
 import { isEmail, isName, isPhone } from "../../lib/validation";
 import { Failure, type Env } from "../http";
 import { appointmentAudit } from "./audit";
 import { BOOKING_WINDOW_DAYS, HOLD_MS, toAppointment, type AppointmentRow } from "./rows";
 import { getService } from "./services";
-import { assertBookable, blocksFor, claimBlocks, releaseExpired, slotInput } from "./slots";
+import { bookableDoctor, mainDoctorId } from "./doctors";
+import { assertBookable, blocksFor, claimBlock, claimBlocks, releaseExpired, slotInput } from "./slots";
 
 type NewAppointment = {
   serviceId: string;
@@ -12,6 +14,8 @@ type NewAppointment = {
   time: string;
   patient: { name: string; phone: string; email: string };
   source: "online" | "staff";
+  /** Staff choose; an online booking always goes to the main doctor (leave it out). */
+  doctorId?: unknown;
   payment: "pending" | "clinic" | "paid";
   lang: string;
   tokenHash: string | null;
@@ -38,7 +42,8 @@ export async function createAppointment(env: Env, input: NewAppointment) {
   }
   if (online && input.date > addDays(clinicNow().date, BOOKING_WINDOW_DAYS)) throw new Failure("closed");
 
-  assertBookable(await slotInput(env, service.minutes, input.date, !online), input.time);
+  const doctorId = online ? await mainDoctorId(env) : (await bookableDoctor(env, input.doctorId)).id;
+  assertBookable(await slotInput(env, bookingMinutes(service), doctorId, input.date, !online), input.time);
 
   const now = Date.now();
   const uid = crypto.randomUUID();
@@ -48,11 +53,11 @@ export async function createAppointment(env: Env, input: NewAppointment) {
   await claimBlocks(env, [
     ...releaseExpired(env, now),
     env.DB.prepare(
-      `INSERT INTO appointments (uid, service_id, date, time, minutes, price_eur, name, phone, email, status, payment, source, lang, token_hash, hold_expires_at, created_at, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?16)`,
-    ).bind(uid, service.id, input.date, input.time, service.minutes, service.priceEur, patient.name, patient.phone, patient.email, online ? "pending" : "confirmed", input.payment, input.source, input.lang === "en" ? "en" : "sq", input.tokenHash, holdExpiresAt, now),
-    ...blocksFor(input.time, service.minutes).map((block) =>
-      env.DB.prepare("INSERT INTO appointment_blocks (date, block, appointment_id) SELECT ?1, ?2, id FROM appointments WHERE uid = ?3").bind(input.date, block, uid),
+      `INSERT INTO appointments (uid, service_id, doctor_id, date, time, minutes, price_eur, name, phone, email, status, payment, source, lang, token_hash, hold_expires_at, created_at, updated_at)
+       VALUES (?1, ?2, ?17, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?16)`,
+    ).bind(uid, service.id, input.date, input.time, bookingMinutes(service), service.priceEur, patient.name, patient.phone, patient.email, online ? "pending" : "confirmed", input.payment, input.source, input.lang === "en" ? "en" : "sq", input.tokenHash, holdExpiresAt, now, doctorId),
+    ...blocksFor(input.time, bookingMinutes(service)).map((block) =>
+      env.DB.prepare("INSERT INTO appointment_blocks (doctor_id, date, block, appointment_id) SELECT ?4, ?1, ?2, id FROM appointments WHERE uid = ?3").bind(input.date, block, uid, doctorId),
     ),
     env.DB.prepare(
       `INSERT INTO audit_log (at, actor, text_sq, text_en)
@@ -88,17 +93,29 @@ export async function listAppointments(env: Env, from: string, to: string) {
 
 const freeBlocks = (env: Env, id: number) => env.DB.prepare("DELETE FROM appointment_blocks WHERE appointment_id = ?1").bind(id);
 
-export async function reschedule(env: Env, id: number, date: string, time: string, actor: string) {
+/** Where an appointment moves to. `doctorId` left out keeps its doctor. */
+export type Move = { date: string; time: string; doctorId?: unknown };
+
+/** The doctor a move asks for (or the appointment's own), and the words the audit log adds when it changes. */
+async function moveDoctor(env: Env, row: AppointmentRow, requested: unknown) {
+  const doctor = await bookableDoctor(env, requested === undefined ? String(row.doctor_id) : requested, row.doctor_id);
+  const changed = doctor.id !== row.doctor_id;
+  return { id: doctor.id, sq: changed ? `, te ${doctor.name}` : "", en: changed ? `, with ${doctor.name}` : "" };
+}
+
+export async function reschedule(env: Env, id: number, move: Move, actor: string) {
   const row = await getAppointmentRow(env, id);
+  const { date, time } = move;
   if (row.status === "cancelled" || !isDateKey(date) || !isTime(time)) throw new Failure("invalid");
-  assertBookable(await slotInput(env, row.minutes, date, true, id), time);
+  const doctor = await moveDoctor(env, row, move.doctorId);
+  assertBookable(await slotInput(env, row.minutes, doctor.id, date, true, id), time);
   const now = Date.now();
   await claimBlocks(env, [
     ...releaseExpired(env, now),
     freeBlocks(env, id),
-    ...blocksFor(time, row.minutes).map((block) => env.DB.prepare("INSERT INTO appointment_blocks (date, block, appointment_id) VALUES (?1, ?2, ?3)").bind(date, block, id)),
-    env.DB.prepare("UPDATE appointments SET date = ?2, time = ?3, updated_at = ?4 WHERE id = ?1").bind(id, date, time, now),
-    appointmentAudit(env, actor, id, `u shty në ${date} ${time}`, `rescheduled to ${date} ${time}`),
+    ...blocksFor(time, row.minutes).map((block) => claimBlock(env, doctor.id, date, block, id)),
+    env.DB.prepare("UPDATE appointments SET date = ?2, time = ?3, doctor_id = ?5, updated_at = ?4 WHERE id = ?1").bind(id, date, time, now, doctor.id),
+    appointmentAudit(env, actor, id, `u shty në ${date} ${time}${doctor.sq}`, `rescheduled to ${date} ${time}${doctor.en}`),
   ]);
   return getAppointmentRow(env, id);
 }
@@ -122,17 +139,19 @@ export async function cancel(env: Env, id: number, actor: string) {
  * nothing else, so a mistaken cancellation can be undone even after the time
  * has passed; a new time follows the same rules as rescheduling.
  */
-export async function restore(env: Env, id: number, date: string, time: string, actor: string) {
+export async function restore(env: Env, id: number, move: Move, actor: string) {
   const row = await getAppointmentRow(env, id);
+  const { date, time } = move;
   if (row.status !== "cancelled" || !isDateKey(date) || !isTime(time)) throw new Failure("invalid");
-  if (date !== row.date || time !== row.time) assertBookable(await slotInput(env, row.minutes, date, true, id), time);
+  const doctor = await moveDoctor(env, row, move.doctorId);
+  if (date !== row.date || time !== row.time || doctor.id !== row.doctor_id) assertBookable(await slotInput(env, row.minutes, doctor.id, date, true, id), time);
   const now = Date.now();
   await claimBlocks(env, [
     ...releaseExpired(env, now),
-    ...blocksFor(time, row.minutes).map((block) => env.DB.prepare("INSERT INTO appointment_blocks (date, block, appointment_id) VALUES (?1, ?2, ?3)").bind(date, block, id)),
+    ...blocksFor(time, row.minutes).map((block) => claimBlock(env, doctor.id, date, block, id)),
     // Money that was never refunded still counts; otherwise the patient pays at the clinic.
-    env.DB.prepare("UPDATE appointments SET status = 'confirmed', date = ?3, time = ?4, payment = CASE payment WHEN 'refund_due' THEN 'paid' ELSE 'clinic' END, updated_at = ?2 WHERE id = ?1 AND status = 'cancelled'").bind(id, now, date, time),
-    appointmentAudit(env, actor, id, `u rikthye në ${date} ${time}`, `restored to ${date} ${time}`),
+    env.DB.prepare("UPDATE appointments SET status = 'confirmed', date = ?3, time = ?4, doctor_id = ?5, payment = CASE payment WHEN 'refund_due' THEN 'paid' ELSE 'clinic' END, updated_at = ?2 WHERE id = ?1 AND status = 'cancelled'").bind(id, now, date, time, doctor.id),
+    appointmentAudit(env, actor, id, `u rikthye në ${date} ${time}${doctor.sq}`, `restored to ${date} ${time}${doctor.en}`),
   ]);
   return getAppointmentRow(env, id);
 }

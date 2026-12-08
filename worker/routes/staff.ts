@@ -7,6 +7,7 @@ import * as store from "../store";
 const staffOnly = { staffOnly: true };
 const actor = (c: Context) => c.staff!.email;
 const appointmentId = (c: Context) => store.idFromReference(c.params.id);
+const move = (c: Context) => ({ date: str(c.body.date), time: str(c.body.time), doctorId: c.body.doctorId });
 
 /** Dashboard routes. The router refuses them without a valid staff session. */
 export function staffRoutes(router: Router) {
@@ -17,7 +18,7 @@ export function staffRoutes(router: Router) {
     "/api/admin/slots",
     (c) => {
       const ignore = c.url.searchParams.get("ignore");
-      return store.getSlots(c.env, c.url.searchParams.get("service") ?? "", c.url.searchParams.get("date") ?? "", true, ignore ? store.idFromReference(ignore) : undefined);
+      return store.getSlots(c.env, c.url.searchParams.get("service") ?? "", c.url.searchParams.get("date") ?? "", true, c.url.searchParams.get("doctor") ?? undefined, ignore ? store.idFromReference(ignore) : undefined);
     },
     staffOnly,
   );
@@ -33,6 +34,7 @@ export function staffRoutes(router: Router) {
         time: str(c.body.time),
         patient: { name: str(patient.name), phone: str(patient.phone), email: str(patient.email) },
         source: "staff",
+        doctorId: c.body.doctorId,
         payment: c.body.payment,
         lang: "sq",
         tokenHash: null,
@@ -47,7 +49,7 @@ export function staffRoutes(router: Router) {
     "POST",
     "/api/admin/appointments/:id/reschedule",
     async (c) => {
-      const row = await store.reschedule(c.env, appointmentId(c), str(c.body.date), str(c.body.time), actor(c));
+      const row = await store.reschedule(c.env, appointmentId(c), move(c), actor(c));
       // A held, unpaid booking has not been confirmed to the patient yet, so there is nothing to correct.
       if (row.status === "confirmed") notifyPatient(c, "rescheduled", row);
       return store.toAppointment(row);
@@ -70,7 +72,7 @@ export function staffRoutes(router: Router) {
     "POST",
     "/api/admin/appointments/:id/restore",
     async (c) => {
-      const row = await store.restore(c.env, appointmentId(c), str(c.body.date), str(c.body.time), actor(c));
+      const row = await store.restore(c.env, appointmentId(c), move(c), actor(c));
       notifyPatient(c, "confirmed", row);
       return store.toAppointment(row);
     },
@@ -89,6 +91,10 @@ export function staffRoutes(router: Router) {
   // The body is the image itself, already resized in the browser, not JSON.
   router.add("PUT", "/api/admin/services/:id/photo", (c) => store.setServicePhoto(c.env, c.params.id, c.request, actor(c)), { staffOnly: true, rawBody: true });
   router.add("DELETE", "/api/admin/services/:id/photo", (c) => store.removeServicePhoto(c.env, c.params.id, actor(c)), staffOnly);
+  router.add("GET", "/api/admin/doctors", (c) => store.listDoctors(c.env), staffOnly);
+  router.add("POST", "/api/admin/doctors", (c) => store.createDoctor(c.env, c.body, actor(c)), staffOnly);
+  router.add("PUT", "/api/admin/doctors/:id", (c) => store.updateDoctor(c.env, c.params.id, c.body, actor(c)), staffOnly);
+  router.add("POST", "/api/admin/doctors/:id/main", (c) => store.setMainDoctor(c.env, c.params.id, actor(c)), staffOnly);
   router.add("PUT", "/api/admin/hours", async (c) => (await store.setHours(c.env, c.body.hours, actor(c)), null), staffOnly);
   router.add("POST", "/api/admin/blocked", async (c) => (await store.addBlockedDate(c.env, str(c.body.date), str(c.body.reason), actor(c)), null), staffOnly);
   router.add("DELETE", "/api/admin/blocked/:date", async (c) => (await store.removeBlockedDate(c.env, c.params.date, actor(c)), null), staffOnly);
