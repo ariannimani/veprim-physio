@@ -25,6 +25,14 @@
       "migrations_dir": "migrations"
     }
   ],
+  "r2_buckets": [
+    {
+      // Photos uploaded in the dashboard (service photos). Served by the
+      // Worker at /api/photos/…, so the bucket itself stays private.
+      "binding": "PHOTOS",
+      "bucket_name": "veprim-physio"
+    }
+  ],
   "vars": {
     // "mock" simulates the bank's answer and is clearly labelled on screen.
     // Switch to a real provider only once its adapter is written from the

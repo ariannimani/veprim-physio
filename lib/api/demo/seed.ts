@@ -46,14 +46,7 @@ function seedAppointments(today: string, services: ServiceRecord[]) {
 
 export function seed(): State {
   const today = clinicNow().date;
-  const services: ServiceRecord[] = defaultServices.map((s) => ({
-    id: s.id,
-    name: s.name,
-    summary: s.summary,
-    minutes: s.minutes,
-    priceEur: s.priceEur,
-    active: true,
-  }));
+  const services: ServiceRecord[] = defaultServices.map((s) => ({ ...s }));
   const hours: DayHours[] = [1, 2, 3, 4, 5, 6, 7].map((day) => {
     const h = openingHours[day];
     return h ? { open: true, from: h.open, to: h.close } : { open: false, from: "09:00", to: "14:00" };

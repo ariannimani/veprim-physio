@@ -29,7 +29,7 @@ export default {
       const staff = found.route.staffOnly ? await currentStaff(request, env) : null;
       if (found.route.staffOnly && !staff) return failure("unauthorised");
 
-      const context: Context = { request, env, url, params: found.params, staff, body: await readBody(request), waitUntil: (work) => ctx.waitUntil(work) };
+      const context: Context = { request, env, url, params: found.params, staff, body: found.route.rawBody ? {} : await readBody(request), waitUntil: (work) => ctx.waitUntil(work) };
       const result = await found.route.handler(context);
       return result instanceof Response ? result : json(result);
     } catch (error) {

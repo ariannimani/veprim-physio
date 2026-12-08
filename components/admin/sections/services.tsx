@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { LazyImage } from "@/components/ui/photo";
+import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import type { ServiceRecord } from "@/lib/api";
 import { formatEur, formatMinutes } from "@/lib/format";
@@ -15,6 +17,10 @@ function ServiceRow({ service, onEdit }: { service: ServiceRecord; onEdit: (serv
   const { t, lang } = useAdmin();
   return (
     <li className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line py-4 last:border-b-0">
+      {/* The photo as the card shows it, or the card's colour alone. Decorative here: the name says which service it is. */}
+      <span aria-hidden="true" className={cn("relative size-14 flex-none overflow-hidden rounded-sm", service.tone === "sand" ? "bg-sand" : "bg-teal-200")}>
+        {service.photo ? <LazyImage src={service.photo} alt="" /> : null}
+      </span>
       <div className="flex min-w-50 flex-1 flex-col gap-1">
         <strong className="text-base">{service.name[lang]}</strong>
         {service.summary[lang] ? <span className="text-sm text-ink-muted">{service.summary[lang]}</span> : null}

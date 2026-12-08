@@ -27,13 +27,16 @@ NEXT_PUBLIC_API_MODE=live pnpm preview   # site + real API + local D1 on one por
 ## Going live (not done yet)
 
 1. `pnpm wrangler d1 create veprim-physio` and put the printed id in `wrangler.jsonc`.
-2. `pnpm db:migrate:remote`
-3. Create the staff login: `node scripts/create-staff.mjs <email> > staff.sql`, then `pnpm wrangler d1 execute veprim-physio --remote --file staff.sql`, then delete `staff.sql`.
-4. `NEXT_PUBLIC_API_MODE=live NEXT_PUBLIC_SITE_URL=https://<domain> pnpm deploy` (the build refuses to run in live mode without the site address; the sitemap and share previews need it)
+2. Create the R2 bucket for uploaded photos: `pnpm wrangler r2 bucket create veprim-physio` (already done; the name must match `bucket_name` in `wrangler.jsonc`). It stays private: photos are served by the Worker at `/api/photos/…`.
+3. `pnpm db:migrate:remote` (also run it after pulling a change that adds a file to `migrations/`)
+4. Create the staff login: `node scripts/create-staff.mjs <email> > staff.sql`, then `pnpm wrangler d1 execute veprim-physio --remote --file staff.sql`, then delete `staff.sql`.
+5. `NEXT_PUBLIC_API_MODE=live NEXT_PUBLIC_SITE_URL=https://<domain> pnpm deploy` (the build refuses to run in live mode without the site address; the sitemap and share previews need it)
 
 ### After services change
 
-Staff add, rename and switch off services in the dashboard. No deploy is needed: the public pages fetch the services, with their names, durations and prices, from the booking API every time. Nothing about them is in the built HTML.
+Staff add, rename and switch off services in the dashboard, and set each one's descriptions, photo, card colour and whether the home page shows it. No deploy is needed: the public pages fetch the services from the booking API every time. Nothing about them is in the built HTML.
+
+Photos are shrunk in the browser before upload (at most 1600 px, WebP or JPEG), checked by the Worker from their first bytes (JPEG, PNG or WebP only, at most 1.5 MB), and stored in R2 under a new name each time, so they can be cached for a year. Replacing or removing a photo deletes the old upload. The photos under `public/photos/` are the launch photos; migration 0003 points the launch services at them.
 
 ### Patient emails
 

@@ -19,7 +19,10 @@ type DialogProps = {
 /**
  * A modal built on the native <dialog>: the browser supplies the focus trap,
  * Escape to close and an inert page behind it. The header and footer stay put
- * and only the body scrolls. Page scroll is locked in globals.css.
+ * and only the body scrolls. Page scroll is locked in globals.css. The frame
+ * is `overflow-clip`, not `overflow-hidden`: a hidden frame can still be
+ * scrolled by the browser (e.g. to bring a focused element into view), which
+ * slides the header away; a clipped one cannot.
  */
 export function Dialog({ open, onClose, title, closeLabel, children, footer, className }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -42,7 +45,7 @@ export function Dialog({ open, onClose, title, closeLabel, children, footer, cla
         if (event.target === event.currentTarget) onClose();
       }}
       className={cn(
-        "m-auto max-h-[calc(100dvh-2.5rem)] w-[calc(100%-2.5rem)] max-w-[520px] overflow-hidden rounded-lg border border-line bg-surface p-0 text-ink shadow-dialog",
+        "m-auto max-h-[calc(100dvh-2.5rem)] w-[calc(100%-2.5rem)] max-w-[520px] overflow-clip rounded-lg border border-line bg-surface p-0 text-ink shadow-dialog",
         "backdrop:bg-ink/45 open:flex open:animate-dialog open:flex-col",
         className,
       )}

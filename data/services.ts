@@ -1,32 +1,17 @@
-import type { Locale } from "../lib/i18n";
+import type { ServiceRecord } from "../lib/api/types";
 
-type Localised = Record<Locale, string>;
-
-export type Service = {
-  id: string;
-  minutes: number;
-  priceEur: number;
-  photo: string;
-  tone: "sand" | "teal";
-  featured: boolean;
-  name: Localised;
-  /** One line, used on cards. */
-  summary: Localised;
-  /** Two sentences at most, used on the services page. */
-  description: Localised;
-  photoAlt: Localised;
-};
+/** A service as the public pages show it: the same as the booking API's record. */
+export type Service = ServiceRecord;
 
 /*
- * The services the clinic launched with, and the photo and long description
- * of each.
- *
- * The database is the source of truth for which services exist and for their
- * names, durations and prices; the public pages fetch them from the booking
- * API. This list supplies the photos and long descriptions, seeds the demo,
- * and stands in (without prices) if the booking API cannot be reached.
+ * The services the clinic launched with. The database is the source of truth
+ * for everything about a service: staff edit names, descriptions, photos,
+ * prices and the rest in the dashboard, and the public pages fetch them from
+ * the booking API. This list only seeds the demo (migration 0003 seeds the
+ * real database with the same values) and stands in, without prices, if the
+ * booking API cannot be reached.
  */
-export const launchServices: Service[] = [
+export const launchServices: ServiceRecord[] = [
   {
     id: "assessment",
     minutes: 45,
@@ -34,6 +19,7 @@ export const launchServices: Service[] = [
     photo: "/photos/assess.jpg",
     tone: "sand",
     featured: true,
+    active: true,
     name: { sq: "Vlerësim fillestar", en: "Initial assessment" },
     summary: {
       sq: "Bisedë, ekzaminim fizik dhe plan i qartë trajtimi.",
@@ -52,6 +38,7 @@ export const launchServices: Service[] = [
     photo: "/photos/manual.jpg",
     tone: "teal",
     featured: true,
+    active: true,
     name: { sq: "Terapi manuale", en: "Manual therapy" },
     summary: { sq: "Teknika me duar për dhimbje dhe lëvizshmëri.", en: "Hands-on techniques for pain and mobility." },
     description: {
@@ -67,6 +54,7 @@ export const launchServices: Service[] = [
     photo: "/photos/band.jpg",
     tone: "sand",
     featured: true,
+    active: true,
     name: { sq: "Rehabilitim sportiv", en: "Sports rehabilitation" },
     summary: { sq: "Rikthim i sigurt në aktivitet pas lëndimeve.", en: "A safe return to activity after injury." },
     description: {
@@ -82,6 +70,7 @@ export const launchServices: Service[] = [
     photo: "/photos/knee.jpg",
     tone: "teal",
     featured: false,
+    active: true,
     name: { sq: "Rehabilitim pas operacionit", en: "Post-operative rehabilitation" },
     summary: {
       sq: "Program i strukturuar pas ndërhyrjeve ortopedike.",
@@ -100,6 +89,7 @@ export const launchServices: Service[] = [
     photo: "/photos/neck.jpg",
     tone: "sand",
     featured: true,
+    active: true,
     name: { sq: "Terapi për shpinë dhe qafë", en: "Back and neck therapy" },
     summary: {
       sq: "Terapi manuale, ushtrime dhe këshilla për qëndrimin.",
@@ -118,6 +108,7 @@ export const launchServices: Service[] = [
     photo: "/photos/massage.jpg",
     tone: "teal",
     featured: false,
+    active: true,
     name: { sq: "Masazh terapeutik", en: "Therapeutic massage" },
     summary: { sq: "Masazh i synuar për tensionin muskulor.", en: "Targeted massage for muscle tension." },
     description: {

@@ -3,6 +3,8 @@ import type { ApiErrorCode } from "../lib/api/types";
 export type Env = {
   DB: D1Database;
   ASSETS: Fetcher;
+  /** R2 bucket for photos uploaded in the dashboard. */
+  PHOTOS: R2Bucket;
   PAYMENT_PROVIDER: string;
   /** "none", "log" or "resend" (see email/provider.ts). */
   EMAIL_PROVIDER?: string;
@@ -20,7 +22,7 @@ export type Context = {
   params: Record<string, string>;
   /** Set by `staffOnly` routes. */
   staff: Staff | null;
-  /** The parsed JSON body, or an empty object. */
+  /** The parsed JSON body, or an empty object. Routes added with `rawBody` read `request` themselves. */
   body: Record<string, unknown>;
   /** Keeps the Worker alive for work that finishes after the answer is sent. */
   waitUntil: (work: Promise<unknown>) => void;
@@ -57,14 +59,14 @@ export function failure(code: ApiErrorCode) {
 }
 
 type Handler = (c: Context) => Promise<Response | unknown>;
-type Route = { method: string; parts: string[]; handler: Handler; staffOnly: boolean };
+type Route = { method: string; parts: string[]; handler: Handler; staffOnly: boolean; rawBody: boolean };
 
 /** A small router: exact path segments and `:name` parameters. */
 export class Router {
   private routes: Route[] = [];
 
-  add(method: string, path: string, handler: Handler, options: { staffOnly?: boolean } = {}) {
-    this.routes.push({ method, parts: path.split("/").filter(Boolean), handler, staffOnly: options.staffOnly ?? false });
+  add(method: string, path: string, handler: Handler, options: { staffOnly?: boolean; rawBody?: boolean } = {}) {
+    this.routes.push({ method, parts: path.split("/").filter(Boolean), handler, staffOnly: options.staffOnly ?? false, rawBody: options.rawBody ?? false });
   }
 
   match(method: string, pathname: string) {

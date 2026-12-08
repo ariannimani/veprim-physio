@@ -1,6 +1,7 @@
 import { ButtonLink } from "@/components/ui/button";
 import { Photo } from "@/components/ui/photo";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/cn";
 import type { Service } from "@/data/services";
 import { formatEur, formatMinutes } from "@/lib/format";
 import type { Locale } from "@/lib/i18n";
@@ -27,10 +28,15 @@ type ServiceDetailCardProps = {
 export function ServiceDetailCard({ service, lang, labels, pricePending = false }: ServiceDetailCardProps) {
   return (
     <article id={service.id} className="flex scroll-mt-28 flex-col overflow-hidden rounded-lg bg-surface">
-      <Photo alt={service.photoAlt[lang]} src={service.photo} tone={service.tone} className="aspect-[16/10] min-h-0 rounded-none" />
+      {service.photo ? (
+        <Photo alt={service.photoAlt[lang]} src={service.photo} tone={service.tone} className="aspect-[16/10] min-h-0 rounded-none" />
+      ) : (
+        // No photo yet: the card's colour alone, with nothing for screen readers to announce.
+        <div aria-hidden="true" className={cn("aspect-[16/10]", service.tone === "sand" ? "bg-sand" : "bg-teal-200")} />
+      )}
       <div className="flex grow flex-col items-start gap-4 p-5 sm:p-7">
         <h2 className="type-display-sm text-[26px]">{service.name[lang]}</h2>
-        <p className="text-[15px] leading-[1.75] text-ink-muted">{service.description[lang]}</p>
+        <p className="text-[15px] leading-[1.75] text-ink-muted">{service.description[lang] || service.summary[lang]}</p>
         <dl className="mt-auto flex gap-8 self-stretch border-t border-line pt-4">
           <ServiceFact label={labels.duration} value={pricePending ? undefined : formatMinutes(service.minutes)} />
           <ServiceFact label={labels.price} value={pricePending ? undefined : formatEur(service.priceEur, lang)} />

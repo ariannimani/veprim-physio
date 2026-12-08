@@ -8,6 +8,8 @@ import * as store from "../store";
 /** Routes anyone may call: services, availability and the patient's own booking. */
 export function publicRoutes(router: Router) {
   router.add("GET", "/api/services", (c) => store.listServices(c.env, true));
+  // Photos uploaded in the dashboard: /api/photos/services/<service>/<file>.
+  router.add("GET", "/api/photos/services/:service/:file", (c) => store.servePhoto(c.env, `services/${c.params.service}/${c.params.file}`));
   router.add("GET", "/api/schedule", (c) => store.getSchedule(c.env));
   router.add("GET", "/api/slots", (c) => store.getSlots(c.env, c.url.searchParams.get("service") ?? "", c.url.searchParams.get("date") ?? "", false));
 

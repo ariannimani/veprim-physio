@@ -3,7 +3,8 @@ import type { DateKey } from "../../dates";
 import { ApiError, type Appointment, type AuditEntry, type BlockedDate, type Localised, type ServiceRecord } from "../types";
 import { seed } from "./seed";
 
-const STORAGE_KEY = "vt-demo-v1";
+// v2: services carry descriptions and photos. Older saved demos are left behind.
+const STORAGE_KEY = "vt-demo-v2";
 const SESSION_KEY = "vt-demo-staff";
 
 export type StoredAppointment = Appointment & { token?: string };

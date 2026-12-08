@@ -10,6 +10,12 @@ import type { Locale } from "@/lib/i18n";
 /** How many services the home page previews. */
 const SHOWN = 4;
 
+/** The services marked "featured" in the dashboard; if none is, the first few. */
+function homeServices(services: Service[]) {
+  const featured = services.filter((service) => service.featured);
+  return (featured.length > 0 ? featured : services).slice(0, SHOWN);
+}
+
 function FeaturedServiceCard({ service, lang, pricePending }: { service: Service; lang: Locale; pricePending: boolean }) {
   return (
     <ServiceCard
@@ -19,7 +25,7 @@ function FeaturedServiceCard({ service, lang, pricePending }: { service: Service
       duration={pricePending ? undefined : formatMinutes(service.minutes)}
       price={pricePending ? undefined : formatEur(service.priceEur, lang)}
       photoAlt={service.photoAlt[lang]}
-      photoSrc={service.photo}
+      photoSrc={service.photo ?? undefined}
       tone={service.tone}
     />
   );
@@ -52,7 +58,7 @@ export function FeaturedServices({ lang, loadingLabel }: { lang: Locale; loading
   }
   return (
     <div className={grid}>
-      {loaded.services.slice(0, SHOWN).map((service) => (
+      {homeServices(loaded.services).map((service) => (
         <FeaturedServiceCard key={service.id} service={service} lang={lang} pricePending={!loaded.live} />
       ))}
     </div>

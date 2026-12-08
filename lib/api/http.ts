@@ -12,11 +12,13 @@ const known: ApiErrorCode[] = ["slot_taken", "closed", "invalid", "expired", "pa
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
   try {
+    // A Blob (a photo) is sent as it is; anything else as JSON.
+    const raw = body instanceof Blob;
     response = await fetch(`/api${path}`, {
       method,
       credentials: "same-origin",
-      headers: body === undefined ? undefined : { "content-type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: body === undefined ? undefined : { "content-type": raw ? body.type : "application/json" },
+      body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError("network");
@@ -57,6 +59,8 @@ export const httpApi: ClinicApi = {
   listPatients: () => call("GET", "/admin/patients"),
   createService: (input) => call("POST", "/admin/services", input),
   updateService: (id, input) => call("PUT", `/admin/services/${id}`, input),
+  uploadServicePhoto: (id, photo) => call("PUT", `/admin/services/${id}/photo`, photo),
+  removeServicePhoto: (id) => call("DELETE", `/admin/services/${id}/photo`),
   setHours: (hours) => call("PUT", "/admin/hours", { hours }),
   addBlockedDate: (blocked) => call("POST", "/admin/blocked", blocked),
   removeBlockedDate: (date) => call("DELETE", `/admin/blocked/${date}`),

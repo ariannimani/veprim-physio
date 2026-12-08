@@ -4,10 +4,23 @@ import type { Locale } from "../i18n";
 
 export type Localised = Record<Locale, string>;
 
+/** The background colour of a service's card, seen around and behind its photo. */
+export type ServiceTone = "sand" | "teal";
+
 export type ServiceRecord = {
   id: string;
   name: Localised;
+  /** One line, used on cards. */
   summary: Localised;
+  /** Two sentences at most, used on the services page. Empty: the summary is shown instead. */
+  description: Localised;
+  /** The photo's address (a file under /photos/ or an upload under /api/photos/), or null for none. */
+  photo: string | null;
+  /** Describes the photo for screen readers. */
+  photoAlt: Localised;
+  tone: ServiceTone;
+  /** Shown among the cards on the home page. */
+  featured: boolean;
   minutes: number;
   priceEur: number;
   /** Inactive services stay on old appointments but cannot be booked. */
@@ -26,7 +39,8 @@ export type PaymentStatus = "pending" | "paid" | "clinic" | "refund_due" | "refu
 export type Patient = { name: string; phone: string; email: string };
 
 /** What staff can set on a service. */
-export type ServiceInput = Omit<ServiceRecord, "id">;
+/** What the service form saves. The photo is uploaded on its own (see `uploadServicePhoto`). */
+export type ServiceInput = Omit<ServiceRecord, "id" | "photo">;
 
 export type Appointment = {
   /** The booking reference shown to patients and staff, e.g. "VT-1042". */
@@ -144,6 +158,9 @@ export type ClinicApi = {
   listPatients(): Promise<PatientSummary[]>;
   createService(input: ServiceInput): Promise<ServiceRecord>;
   updateService(id: string, input: ServiceInput): Promise<ServiceRecord>;
+  /** Replaces the service's photo with an image already resized in the browser (see `resizePhoto`). */
+  uploadServicePhoto(id: string, photo: Blob): Promise<ServiceRecord>;
+  removeServicePhoto(id: string): Promise<ServiceRecord>;
   setHours(hours: DayHours[]): Promise<void>;
   addBlockedDate(blocked: BlockedDate): Promise<void>;
   removeBlockedDate(date: DateKey): Promise<void>;

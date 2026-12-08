@@ -4,7 +4,7 @@
  */
 export { BOOKING_WINDOW_DAYS, HOLD_MS, idFromReference, reference, toAppointment } from "./rows";
 export { audit, listAudit } from "./audit";
-export { createService, getService, listServices, updateService } from "./services";
+export { createService, getService, listServices, removeServicePhoto, servePhoto, setServicePhoto, updateService } from "./services";
 export { addBlockedDate, getSchedule, removeBlockedDate, setHours } from "./schedule";
 export { getSlots } from "./slots";
 export { abandon, cancel, createAppointment, getAppointmentRow, listAppointments, reschedule, restore } from "./appointments";

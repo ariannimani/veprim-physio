@@ -86,6 +86,9 @@ export function staffRoutes(router: Router) {
   router.add("GET", "/api/admin/patients", (c) => store.listPatients(c.env), staffOnly);
   router.add("POST", "/api/admin/services", (c) => store.createService(c.env, c.body, actor(c)), staffOnly);
   router.add("PUT", "/api/admin/services/:id", (c) => store.updateService(c.env, c.params.id, c.body, actor(c)), staffOnly);
+  // The body is the image itself, already resized in the browser, not JSON.
+  router.add("PUT", "/api/admin/services/:id/photo", (c) => store.setServicePhoto(c.env, c.params.id, c.request, actor(c)), { staffOnly: true, rawBody: true });
+  router.add("DELETE", "/api/admin/services/:id/photo", (c) => store.removeServicePhoto(c.env, c.params.id, actor(c)), staffOnly);
   router.add("PUT", "/api/admin/hours", async (c) => (await store.setHours(c.env, c.body.hours, actor(c)), null), staffOnly);
   router.add("POST", "/api/admin/blocked", async (c) => (await store.addBlockedDate(c.env, str(c.body.date), str(c.body.reason), actor(c)), null), staffOnly);
   router.add("DELETE", "/api/admin/blocked/:date", async (c) => (await store.removeBlockedDate(c.env, c.params.date, actor(c)), null), staffOnly);

@@ -4,7 +4,23 @@ import { Failure } from "../http";
 export const HOLD_MS = 10 * 60 * 1000;
 export const BOOKING_WINDOW_DAYS = 60;
 
-export type ServiceRow = { id: string; name_sq: string; name_en: string; summary_sq: string; summary_en: string; minutes: number; price_eur: number; active: number };
+export type ServiceRow = {
+  id: string;
+  name_sq: string;
+  name_en: string;
+  summary_sq: string;
+  summary_en: string;
+  description_sq: string;
+  description_en: string;
+  photo: string | null;
+  photo_alt_sq: string;
+  photo_alt_en: string;
+  tone: string;
+  featured: number;
+  minutes: number;
+  price_eur: number;
+  active: number;
+};
 export type HoursRow = { open: number; from_time: string; to_time: string };
 export type AppointmentRow = {
   id: number;
@@ -29,6 +45,11 @@ export const toService = (row: ServiceRow): ServiceRecord => ({
   id: row.id,
   name: { sq: row.name_sq, en: row.name_en },
   summary: { sq: row.summary_sq, en: row.summary_en },
+  description: { sq: row.description_sq, en: row.description_en },
+  photo: row.photo,
+  photoAlt: { sq: row.photo_alt_sq, en: row.photo_alt_en },
+  tone: row.tone === "teal" ? "teal" : "sand",
+  featured: row.featured === 1,
   minutes: row.minutes,
   priceEur: row.price_eur,
   active: row.active === 1,
