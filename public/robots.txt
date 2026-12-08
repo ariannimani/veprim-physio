@@ -1,0 +1,8 @@
+# Public pages may be indexed. The staff dashboard, the API and the internal
+# style guide are not for search engines.
+User-agent: *
+Disallow: /api/
+Disallow: /sq/admin/
+Disallow: /en/admin/
+Disallow: /sq/design-system/
+Disallow: /en/design-system/

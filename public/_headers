@@ -1,0 +1,19 @@
+# Security headers for every page and file (Cloudflare static assets).
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+# Build files carry a content hash in their name, so they can be cached for good.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The staff dashboard must not be indexed or cached by shared caches.
+/sq/admin/*
+  X-Robots-Tag: noindex
+  Cache-Control: private, no-cache
+/en/admin/*
+  X-Robots-Tag: noindex
+  Cache-Control: private, no-cache

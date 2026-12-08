@@ -1,0 +1,63 @@
+import { ApiError, type ApiErrorCode, type ClinicApi } from "./types";
+
+/*
+ * The live client: every call goes to the booking API on this same site
+ * (/api/*), which runs in a Cloudflare Worker backed by the D1 database.
+ * The staff session lives in an HttpOnly cookie the browser sends by itself;
+ * scripts on the page cannot read it.
+ */
+
+const known: ApiErrorCode[] = ["slot_taken", "closed", "invalid", "expired", "payment_declined", "unauthorised", "rate_limited", "not_found", "network"];
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      credentials: "same-origin",
+      headers: body === undefined ? undefined : { "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError("network");
+  }
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const code = (data as { error?: ApiErrorCode } | null)?.error;
+    throw new ApiError(code && known.includes(code) ? code : "network");
+  }
+  return data as T;
+}
+
+const query = (params: Record<string, string | undefined>) =>
+  new URLSearchParams(Object.entries(params).filter((entry): entry is [string, string] => entry[1] !== undefined)).toString();
+
+export const httpApi: ClinicApi = {
+  mode: "live",
+
+  listServices: () => call("GET", "/services"),
+  getSchedule: () => call("GET", "/schedule"),
+  getSlots: (service, date) => call("GET", `/slots?${query({ service, date })}`),
+  createBooking: (input) => call("POST", "/bookings", input),
+  completeMockPayment: (id, token, outcome) => call("POST", `/bookings/${id}/mock-payment`, { token, outcome }),
+  abandonBooking: (id, token) => call("POST", `/bookings/${id}/abandon`, { token }),
+
+  signIn: (email, password) => call("POST", "/admin/sign-in", { email, password }),
+  signOut: () => call("POST", "/admin/sign-out", {}),
+  isSignedIn: async () => (await call<{ signedIn: boolean }>("GET", "/admin/session")).signedIn,
+  listAppointments: ({ from, to }) => call("GET", `/admin/appointments?${query({ from, to })}`),
+  listAllServices: () => call("GET", "/admin/services"),
+  getStaffSlots: (service, date, ignore) => call("GET", `/admin/slots?${query({ service, date, ignore })}`),
+  createStaffBooking: (input) => call("POST", "/admin/appointments", input),
+  reschedule: (id, date, time) => call("POST", `/admin/appointments/${id}/reschedule`, { date, time }),
+  cancel: (id) => call("POST", `/admin/appointments/${id}/cancel`, {}),
+  markPaid: (id) => call("POST", `/admin/appointments/${id}/paid`, {}),
+  markRefunded: (id) => call("POST", `/admin/appointments/${id}/refunded`, {}),
+  listPatients: () => call("GET", "/admin/patients"),
+  updateService: (id, patch) => call("PATCH", `/admin/services/${id}`, patch),
+  setHours: (hours) => call("PUT", "/admin/hours", { hours }),
+  addBlockedDate: (blocked) => call("POST", "/admin/blocked", blocked),
+  removeBlockedDate: (date) => call("DELETE", `/admin/blocked/${date}`),
+  listAudit: () => call("GET", "/admin/audit"),
+  listIntegrations: () => call("GET", "/admin/integrations"),
+};

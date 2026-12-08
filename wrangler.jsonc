@@ -1,0 +1,35 @@
+{
+  // One Cloudflare Worker serves the whole product:
+  //  - ./out (the static Next.js export) as free static assets, and
+  //  - worker/index.ts for /api/* only.
+  // Page views never run Worker code, so they use no CPU time and are not
+  // counted against the Workers request limit. Only booking and dashboard
+  // API calls are.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "veprim-physio",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "veprim-physio",
+      // Replace with the id printed by `wrangler d1 create veprim-physio`.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // "mock" simulates the bank's answer and is clearly labelled on screen.
+    // Switch to a real provider only once its adapter is written from the
+    // provider's official documentation and tested.
+    "PAYMENT_PROVIDER": "mock"
+  },
+  "observability": { "enabled": true }
+}
