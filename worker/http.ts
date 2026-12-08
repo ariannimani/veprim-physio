@@ -4,6 +4,11 @@ export type Env = {
   DB: D1Database;
   ASSETS: Fetcher;
   PAYMENT_PROVIDER: string;
+  /** "none", "log" or "resend" (see email/provider.ts). */
+  EMAIL_PROVIDER?: string;
+  EMAIL_FROM?: string;
+  /** A secret: set with `wrangler secret put`, never in wrangler.jsonc. */
+  RESEND_API_KEY?: string;
 };
 
 export type Staff = { id: number; email: string };
@@ -17,6 +22,8 @@ export type Context = {
   staff: Staff | null;
   /** The parsed JSON body, or an empty object. */
   body: Record<string, unknown>;
+  /** Keeps the Worker alive for work that finishes after the answer is sent. */
+  waitUntil: (work: Promise<unknown>) => void;
 };
 
 const statusOf: Record<ApiErrorCode, number> = {

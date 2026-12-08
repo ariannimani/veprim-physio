@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { PolicyNavLink, PolicySection } from "@/components/site/policy";
+import { PolicySection } from "@/components/site/policy";
+import { PolicyNav } from "@/components/site/policy-nav";
 import { Eyebrow } from "@/components/ui/card";
 import { Notice } from "@/components/ui/notice";
 import { pageMetadata } from "@/lib/metadata";
@@ -17,7 +18,7 @@ export default async function LegalPage({ params }: PageProps<"/[lang]/legal">) 
   const t = legalCopy[lang];
 
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-10 px-6 pt-[clamp(3rem,7vw,6.5rem)]">
+    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-10 px-4 sm:px-6 pt-[clamp(3rem,7vw,6.5rem)]">
       <header className="flex animate-rise flex-col gap-5">
         <Eyebrow>{t.eyebrow}</Eyebrow>
         <h1 className="type-display-lg">{t.h1}</h1>
@@ -27,11 +28,7 @@ export default async function LegalPage({ params }: PageProps<"/[lang]/legal">) 
       </header>
 
       <div className="flex flex-wrap items-start gap-[clamp(1.5rem,5vw,4.5rem)]">
-        <nav aria-label={t.toc} className="top-28 flex flex-[0_1_240px] flex-col gap-1 md:sticky">
-          {t.docs.map((doc) => (
-            <PolicyNavLink key={doc.id} policy={doc} />
-          ))}
-        </nav>
+        <PolicyNav label={t.toc} policies={t.docs.map(({ id, title }) => ({ id, title }))} />
 
         <div className="flex flex-[1_1_480px] flex-col gap-5">
           {t.docs.map((doc) => (

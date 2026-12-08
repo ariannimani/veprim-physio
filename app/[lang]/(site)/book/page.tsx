@@ -5,6 +5,7 @@ import { bookingCopy } from "@/data/booking";
 import { Eyebrow } from "@/components/ui/card";
 import { pageMetadata } from "@/lib/metadata";
 import { localeFrom } from "@/lib/params";
+import { BookingSkeleton } from "@/components/booking/booking-skeleton";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/book">): Promise<Metadata> {
   const lang = await localeFrom(params);
@@ -26,7 +27,7 @@ export default async function BookPage({ params }: PageProps<"/[lang]/book">) {
         <h1 className="type-display-lg">{t.h1}</h1>
       </header>
       {/* The flow reads ?service= from the address, which exists only in the browser. */}
-      <Suspense fallback={<div role="status" aria-label={t.loading} className="h-64 animate-pulse rounded-lg bg-surface-tint" />}>
+      <Suspense fallback={<BookingSkeleton label={t.loading} />}>
         <BookingFlow lang={lang} />
       </Suspense>
     </div>

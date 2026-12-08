@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { Button } from "./button";
 
 type Tone = "info" | "demo" | "error";
 
@@ -23,5 +24,17 @@ export function Notice({ tone = "info", title, className, children, ...props }: 
       {title ? <strong className="type-label">{title}</strong> : null}
       {children}
     </div>
+  );
+}
+
+/** An error message with a "try again" button, for a load that failed. */
+export function RetryNotice({ message, retryLabel, onRetry, className }: { message: string; retryLabel: string; onRetry: () => void; className?: string }) {
+  return (
+    <Notice tone="error" className={cn("items-start gap-3", className)}>
+      {message}
+      <Button size="sm" variant="quiet" onClick={onRetry}>
+        {retryLabel}
+      </Button>
+    </Notice>
   );
 }

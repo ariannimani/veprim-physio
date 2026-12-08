@@ -15,8 +15,8 @@ export const contactCopy = {
     cta: "Rezervo terminin",
     map: "Vendi i hartës: harta interaktive e klinikës shfaqet këtu",
     notes: [
-      ["Parkimi", "[Udhëzime për parkimin]"],
-      ["Qasja", "[Kati, hyrja, qasja pa shkallë]"],
+      ["Parkimi", "Klinika ka parking në hapësirën e saj, pranë hyrjes."],
+      ["Qasja", "Klinika është në përdhese, në një lokal me hyrje nga rruga. Te hyrja ka dy shkallë. Nëse keni nevojë për ndihmë, na njoftoni para terminit."],
       ["Para ardhjes", "Ju lutemi arrini pesë minuta para terminit."],
     ],
   },
@@ -34,8 +34,8 @@ export const contactCopy = {
     cta: "Book appointment",
     map: "Map placeholder: the interactive clinic map appears here",
     notes: [
-      ["Parking", "[Parking directions]"],
-      ["Access", "[Floor, entrance, step-free access]"],
+      ["Parking", "The clinic has its own parking, next to the entrance."],
+      ["Access", "The clinic is on the ground floor, in a shop unit with a street entrance. There are two steps at the entrance. If you need help, let us know before your appointment."],
       ["Before you arrive", "Please arrive five minutes before your appointment."],
     ],
   },

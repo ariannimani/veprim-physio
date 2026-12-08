@@ -30,7 +30,7 @@ type BookingSummaryProps = {
 
 export function BookingSummary({ t, lang, service, dateLabel, time, total, hideWhenNarrow }: BookingSummaryProps) {
   return (
-    <aside aria-label={t.sum} className={cn("flex flex-col gap-4 rounded-lg bg-brand-deep p-7 text-on-brand lg:sticky lg:top-28", hideWhenNarrow && "max-lg:hidden")}>
+    <aside aria-label={t.sum} className={cn("flex flex-col gap-4 rounded-lg bg-brand-deep p-5 sm:p-7 text-on-brand lg:sticky lg:top-28", hideWhenNarrow && "max-lg:hidden")}>
       <Eyebrow className="text-on-brand-muted">{t.sum}</Eyebrow>
       <SummaryItem label={t.service} value={service?.name[lang] ?? t.none} detail={service ? formatMinutes(service.minutes) : null} />
       <SummaryItem

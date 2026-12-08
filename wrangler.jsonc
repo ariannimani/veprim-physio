@@ -21,7 +21,7 @@
       "binding": "DB",
       "database_name": "veprim-physio",
       // Replace with the id printed by `wrangler d1 create veprim-physio`.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "ad0878da-2892-42d9-b69d-1a77c28dcdd7",
       "migrations_dir": "migrations"
     }
   ],
@@ -29,7 +29,12 @@
     // "mock" simulates the bank's answer and is clearly labelled on screen.
     // Switch to a real provider only once its adapter is written from the
     // provider's official documentation and tested.
-    "PAYMENT_PROVIDER": "mock"
+    "PAYMENT_PROVIDER": "mock",
+    // Patient emails: "none" sends nothing, "log" prints them (local testing),
+    // "resend" sends them. For "resend" also set EMAIL_FROM here to an address
+    // on a domain verified in Resend, and store the key as a secret:
+    //   wrangler secret put RESEND_API_KEY
+    "EMAIL_PROVIDER": "none"
   },
   "observability": { "enabled": true }
 }

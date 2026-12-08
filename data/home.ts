@@ -62,7 +62,8 @@ export const homeCopy = {
     addr: "Adresa",
     phone: "Telefoni",
     hours: "Orari",
-    hourLines: ["E hënë – e premte · 09:00 – 19:00", "E shtunë · 09:00 – 14:00", "E diel · mbyllur"],
+    hoursClosed: "mbyllur",
+    servicesLoading: "Po ngarkohen shërbimet",
     map: "Vendi i hartës: harta e klinikës shfaqet këtu",
   },
   en: {
@@ -126,7 +127,8 @@ export const homeCopy = {
     addr: "Address",
     phone: "Phone",
     hours: "Hours",
-    hourLines: ["Monday – Friday · 09:00 – 19:00", "Saturday · 09:00 – 14:00", "Sunday · closed"],
+    hoursClosed: "closed",
+    servicesLoading: "Loading services",
     map: "Map placeholder: the clinic map appears here",
   },
 };

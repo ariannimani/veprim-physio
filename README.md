@@ -29,7 +29,17 @@ NEXT_PUBLIC_API_MODE=live pnpm preview   # site + real API + local D1 on one por
 1. `pnpm wrangler d1 create veprim-physio` and put the printed id in `wrangler.jsonc`.
 2. `pnpm db:migrate:remote`
 3. Create the staff login: `node scripts/create-staff.mjs <email> > staff.sql`, then `pnpm wrangler d1 execute veprim-physio --remote --file staff.sql`, then delete `staff.sql`.
-4. `NEXT_PUBLIC_API_MODE=live pnpm deploy`
+4. `NEXT_PUBLIC_API_MODE=live NEXT_PUBLIC_SITE_URL=https://<domain> pnpm deploy` (the build refuses to run in live mode without the site address; the sitemap and share previews need it)
+
+### After services change
+
+Staff add, rename and switch off services in the dashboard. No deploy is needed: the public pages fetch the services, with their names, durations and prices, from the booking API every time. Nothing about them is in the built HTML.
+
+### Patient emails
+
+Confirmation, change and cancellation emails are built in `worker/email/` (text in `data/emails.ts`) and are **off by default**. `EMAIL_PROVIDER` in `wrangler.jsonc` chooses: `none`, `log` (prints the email to the Worker log, for local testing) or `resend`.
+
+To turn on Resend: verify the domain in Resend, set `EMAIL_PROVIDER` to `resend` and `EMAIL_FROM` to an address on that domain in `wrangler.jsonc`, then `pnpm wrangler secret put RESEND_API_KEY`. This has been tested with the `log` provider and unit tests only, not yet against a real Resend account.
 
 ## Rules the code keeps
 
@@ -37,4 +47,4 @@ NEXT_PUBLIC_API_MODE=live pnpm preview   # site + real API + local D1 on one por
 - Double booking is prevented by the database: `appointment_blocks` has one row per 15-minute block with a primary key on `(date, block)`.
 - Payments go through the adapter in `worker/payments.ts`. Only the **mock** provider exists. TEB Virtual POS must be written from TEB's official documentation; nothing about it is guessed.
 - Only name, phone, email and appointment details are stored. No diagnoses or medical history.
-- Not connected yet: confirmation emails, Google Calendar, card payments, database backups to R2.
+- Not connected yet: Google Calendar, card payments, database backups to R2. Emails are built but switched off until Resend is configured.

@@ -4,13 +4,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { addDays, addMonths, daysInMonth, formatLongDate, formatMonth, formatShortDate, mondayOf, parseKey, toKey, type DateKey } from "@/lib/dates";
-import { useLoad } from "@/hooks/use-load";
-import { useAdmin } from "../context";
+import { useAdmin, useAdminLoad } from "../context";
 import { Loadable, Panel, Segmented } from "../parts";
 import { useToday } from "@/hooks/use-today";
 import { visibleWeek, type View } from "./helpers";
 import { MonthGrid } from "./month-grid";
 import { Timeline } from "./timeline";
+import { SkeletonGroup } from "@/components/ui/skeleton";
+import { CalendarSkeleton } from "../skeletons";
 
 function range(view: View, anchor: DateKey): { from: DateKey; to: DateKey } {
   if (view === "day") return { from: anchor, to: anchor };
@@ -20,20 +21,34 @@ function range(view: View, anchor: DateKey): { from: DateKey; to: DateKey } {
 }
 
 export function CalendarSection() {
-  const { t, lang, version, openAppointment, openNewAppointment } = useAdmin();
+  const { t, lang, version, openAppointment, openNewAppointment, justSaved } = useAdmin();
   const today = useToday();
   // Phones start on the day view: a week of columns does not fit.
   const [view, setView] = useState<View>(() => (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches ? "day" : "week"));
   const [anchor, setAnchor] = useState<DateKey>(today);
+  // A new appointment saved for a date outside the shown range: go to that date, so it can blink there.
+  const [seenSaved, setSeenSaved] = useState(justSaved);
+  if (justSaved !== seenSaved) {
+    setSeenSaved(justSaved);
+    const shownNow = range(view, anchor);
+    if (justSaved && (justSaved.date < shownNow.from || justSaved.date > shownNow.to)) setAnchor(justSaved.date);
+  }
   const { from, to } = range(view, anchor);
 
-  const state = useLoad(
-    async () => {
-      const [appointments, schedule] = await Promise.all([api.listAppointments({ from, to }), api.getSchedule()]);
-      return { appointments: appointments.filter((a) => a.status !== "cancelled"), schedule, from, to };
-    },
+  // Two independent loads that start together. Opening hours do not depend on the dates shown, so moving to another week asks only for appointments.
+  const schedule = useAdminLoad(() => api.getSchedule(), [version]);
+  const shown = useAdminLoad(
+    async () => ({ appointments: (await api.listAppointments({ from, to })).filter((a) => a.status !== "cancelled"), from, to }),
     [from, to, version],
   );
+  const state = {
+    data: schedule.data && shown.data ? { ...shown.data, schedule: schedule.data } : undefined,
+    error: schedule.error || shown.error,
+    retry: () => {
+      if (schedule.error) schedule.retry();
+      if (shown.error) shown.retry();
+    },
+  };
 
   const shift = (direction: 1 | -1) => setAnchor(view === "day" ? addDays(anchor, direction) : view === "week" ? addDays(anchor, 7 * direction) : addMonths(anchor, direction));
   const label = view === "month" ? formatMonth(anchor, lang) : view === "day" ? formatLongDate(anchor, lang) : `${formatShortDate(from, lang)} – ${formatShortDate(to, lang)} ${parseKey(to).year}`;
@@ -58,11 +73,13 @@ export function CalendarSection() {
         <Segmented label={t.view} value={view} onChange={setView} options={[["day", t.views.day], ["week", t.views.week], ["month", t.views.month]]} />
       </div>
 
-      <Loadable state={state}>
+      <Loadable state={state} skeleton={<CalendarSkeleton />}>
         {(data) =>
           // While a new range loads, the previous range's data is still held: wait for the match.
           data.from !== from || data.to !== to ? (
-            <div role="status" aria-label={t.loading} className="h-80 animate-pulse rounded-md bg-surface-tint" />
+            <SkeletonGroup label={t.loading}>
+              <CalendarSkeleton />
+            </SkeletonGroup>
           ) : view === "month" ? (
             <MonthGrid
               anchor={anchor}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { useExitAnimation } from "@/hooks/use-exit-animation";
 import { cn } from "@/lib/cn";
 
 type DialogProps = {
@@ -22,6 +23,8 @@ type DialogProps = {
  */
 export function Dialog({ open, onClose, title, closeLabel, children, footer, className }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  // The dialog is unmounted the moment it closes; this lets it fade out anyway.
+  useExitAnimation(ref, { backdrop: true });
 
   useEffect(() => {
     const dialog = ref.current;
@@ -40,28 +43,28 @@ export function Dialog({ open, onClose, title, closeLabel, children, footer, cla
       }}
       className={cn(
         "m-auto max-h-[calc(100dvh-2.5rem)] w-[calc(100%-2.5rem)] max-w-[520px] overflow-hidden rounded-lg border border-line bg-surface p-0 text-ink shadow-dialog",
-        "backdrop:bg-ink/45 open:flex open:animate-rise open:flex-col",
+        "backdrop:bg-ink/45 open:flex open:animate-dialog open:flex-col",
         className,
       )}
     >
-      <header className="flex flex-none items-center justify-between gap-3 border-b border-surface-tint px-6 py-4">
-        <h2 className="text-[22px] font-bold tracking-[-0.02em]">{title}</h2>
+      <header className="flex flex-none items-center justify-between gap-3 border-b border-surface-tint py-2 pr-2.5 pl-5">
+        <h2 className="text-lg font-bold tracking-[-0.01em]">{title}</h2>
         <button
           type="button"
           onClick={onClose}
           aria-label={closeLabel}
-          className="flex size-[42px] flex-none items-center justify-center rounded-full border border-line-strong bg-surface text-ink"
+          className="flex size-11 flex-none items-center justify-center rounded-full text-ink transition-colors hover:bg-surface-tint"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
       </header>
-      <div className="min-h-0 flex-auto overflow-x-hidden overflow-y-auto overscroll-contain px-6 py-5">
+      <div className="min-h-0 flex-auto overflow-x-hidden overflow-y-auto overscroll-contain px-5 py-5">
         <div className="flex flex-col gap-4">{children}</div>
       </div>
       {footer ? (
-        <footer className="flex flex-none flex-wrap items-center justify-end gap-2.5 border-t border-surface-tint px-6 py-3.5">{footer}</footer>
+        <footer className="flex flex-none flex-wrap items-center justify-end gap-2.5 border-t border-surface-tint px-5 py-3">{footer}</footer>
       ) : null}
     </dialog>
   );

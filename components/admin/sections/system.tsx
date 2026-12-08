@@ -1,10 +1,11 @@
 "use client";
 
+import { clinicTimeZone } from "@/data/clinic";
 import { Badge } from "@/components/ui/badge";
 import { api, type AuditEntry, type IntegrationStatus } from "@/lib/api";
-import { useLoad } from "@/hooks/use-load";
-import { useAdmin } from "../context";
+import { useAdmin, useAdminLoad } from "../context";
 import { Loadable, Panel } from "../parts";
+import { TwoPanelSkeleton } from "../skeletons";
 
 function IntegrationRow({ integration: item }: { integration: IntegrationStatus }) {
   const { t } = useAdmin();
@@ -24,7 +25,7 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
   return (
     <li className="flex gap-4 border-b border-line py-2.5 text-sm last:border-b-0">
       <time dateTime={entry.at} className="flex-none text-ink-muted tabular-nums">
-        {new Date(entry.at).toLocaleString(lang === "sq" ? "sq-AL" : "en-GB", { timeZone: "Europe/Belgrade", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+        {new Date(entry.at).toLocaleString(lang === "sq" ? "sq-AL" : "en-GB", { timeZone: clinicTimeZone, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
       </time>
       <span>{entry.text[lang]}</span>
     </li>
@@ -33,10 +34,17 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
 
 export function SystemSection() {
   const { t, version } = useAdmin();
-  const state = useLoad(async () => ({ integrations: await api.listIntegrations(), audit: await api.listAudit() }), [version]);
+  const state = useAdminLoad(
+    async () => {
+      // The two lists do not depend on each other, so they are asked for together.
+      const [integrations, audit] = await Promise.all([api.listIntegrations(), api.listAudit()]);
+      return { integrations, audit };
+    },
+    [version],
+  );
 
   return (
-    <Loadable state={state}>
+    <Loadable state={state} skeleton={<TwoPanelSkeleton rows={[5, 8]} />}>
       {({ integrations, audit }) => (
         <div className="grid animate-rise items-start gap-5 xl:grid-cols-2">
           <Panel>

@@ -4,8 +4,9 @@ import type { Schedule } from "@/lib/api";
 import { isoWeekday, type DateKey } from "@/lib/dates";
 import type { Locale } from "@/lib/i18n";
 import type { BookingCopy } from "@/data/booking";
-import { DatePicker } from "./date-picker";
-import { LoadingBlocks, Panel, RetryNotice } from "./parts";
+import { DatePicker } from "@/components/ui/date-picker";
+import { RetryNotice } from "@/components/ui/notice";
+import { LoadingBlocks, Panel } from "./parts";
 import type { SlotState } from "./types";
 
 type SlotPickerProps = {

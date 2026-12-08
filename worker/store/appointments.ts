@@ -30,8 +30,10 @@ export async function createAppointment(env: Env, input: NewAppointment) {
   const online = input.source === "online";
   const service = await getService(env, input.serviceId);
   const patient = { name: input.patient.name.trim(), phone: input.patient.phone.trim(), email: input.patient.email.trim() };
+  // Staff may book someone with no email or phone (a walk-in); online bookings need both.
   const emailOk = patient.email === "" ? !online : isEmail(patient.email);
-  if (!service || (online && !service.active) || !isDateKey(input.date) || !isTime(input.time) || !isName(patient.name) || !isPhone(patient.phone) || !emailOk) {
+  const phoneOk = patient.phone === "" ? !online : isPhone(patient.phone);
+  if (!service || (online && !service.active) || !isDateKey(input.date) || !isTime(input.time) || !isName(patient.name) || !phoneOk || !emailOk) {
     throw new Failure("invalid");
   }
   if (online && input.date > addDays(clinicNow().date, BOOKING_WINDOW_DAYS)) throw new Failure("closed");
@@ -110,5 +112,27 @@ export async function cancel(env: Env, id: number, actor: string) {
       appointmentAudit(env, actor, id, "u anulua", "cancelled"),
     ]);
   }
+  return getAppointmentRow(env, id);
+}
+
+/**
+ * Brings a cancelled appointment back, at its original time or a new one.
+ * The time's blocks are claimed in one batch, exactly as for a new booking,
+ * so a restore can never double-book. Going back to its own time checks
+ * nothing else, so a mistaken cancellation can be undone even after the time
+ * has passed; a new time follows the same rules as rescheduling.
+ */
+export async function restore(env: Env, id: number, date: string, time: string, actor: string) {
+  const row = await getAppointmentRow(env, id);
+  if (row.status !== "cancelled" || !isDateKey(date) || !isTime(time)) throw new Failure("invalid");
+  if (date !== row.date || time !== row.time) assertBookable(await slotInput(env, row.minutes, date, true, id), time);
+  const now = Date.now();
+  await claimBlocks(env, [
+    ...releaseExpired(env, now),
+    ...blocksFor(time, row.minutes).map((block) => env.DB.prepare("INSERT INTO appointment_blocks (date, block, appointment_id) VALUES (?1, ?2, ?3)").bind(date, block, id)),
+    // Money that was never refunded still counts; otherwise the patient pays at the clinic.
+    env.DB.prepare("UPDATE appointments SET status = 'confirmed', date = ?3, time = ?4, payment = CASE payment WHEN 'refund_due' THEN 'paid' ELSE 'clinic' END, updated_at = ?2 WHERE id = ?1 AND status = 'cancelled'").bind(id, now, date, time),
+    appointmentAudit(env, actor, id, `u rikthye në ${date} ${time}`, `restored to ${date} ${time}`),
+  ]);
   return getAppointmentRow(env, id);
 }

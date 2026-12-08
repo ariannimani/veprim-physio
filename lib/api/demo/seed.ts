@@ -1,6 +1,6 @@
 import type { DayHours } from "../../booking/slots";
 import { openingHours } from "../../../data/clinic";
-import { services as defaultServices } from "../../../data/services";
+import { launchServices as defaultServices } from "../../../data/services";
 import { addDays, clinicNow, isoWeekday } from "../../dates";
 import { demoPatients } from "../../../data/demo";
 import type { ServiceRecord } from "../types";

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { NoteRow, PageIntro, Section } from "@/components/site/section";
-import { ServiceDetailCard } from "@/components/site/service-detail-card";
-import { services } from "@/data/services";
+import { ServicesGrid } from "@/components/site/services-grid";
 import { pageMetadata } from "@/lib/metadata";
 import { localeFrom } from "@/lib/params";
 import { servicesCopy } from "@/data/services-page";
@@ -20,10 +19,8 @@ export default async function ServicesPage({ params }: PageProps<"/[lang]/servic
     <>
       <PageIntro eyebrow={t.eyebrow} title={t.h1} lead={t.intro} />
 
-      <Section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-5 pt-[clamp(2.5rem,5vw,4.5rem)]">
-        {services.map((service) => (
-          <ServiceDetailCard key={service.id} service={service} lang={lang} labels={t} />
-        ))}
+      <Section className="pt-[clamp(2.5rem,5vw,4.5rem)]">
+        <ServicesGrid lang={lang} labels={{ duration: t.duration, price: t.price, book: t.book, loading: t.loading }} />
       </Section>
 
       <Section className="pt-[clamp(2.5rem,5vw,4.5rem)]">

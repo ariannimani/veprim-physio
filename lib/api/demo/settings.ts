@@ -1,28 +1,31 @@
-import { BLOCK_MINUTES } from "../../booking/slots";
+import { parseServiceInput, serviceId } from "../../booking/services";
 import { isDateKey, isTime } from "../../dates";
-import { isIntegerBetween } from "../../validation";
 import { ApiError, type ClinicApi } from "../types";
 import { log, runStaff } from "./state";
 
-type SettingsApi = Pick<ClinicApi, "listAllServices" | "updateService" | "setHours" | "addBlockedDate" | "removeBlockedDate" | "listAudit" | "listIntegrations">;
+type SettingsApi = Pick<ClinicApi, "listAllServices" | "createService" | "updateService" | "setHours" | "addBlockedDate" | "removeBlockedDate" | "listAudit" | "listIntegrations">;
 
 /** Staff settings (services, hours, blocked dates) and what the dashboard reports about itself. */
 export const settingsApi: SettingsApi = {
   listAllServices: () => runStaff((state) => state.services),
 
-  updateService: (id, patch) =>
+  createService: (raw) =>
+    runStaff((state) => {
+      const input = parseServiceInput(raw);
+      if (!input) throw new ApiError("invalid");
+      const service = { id: serviceId(input.name.en, state.services.map((s) => s.id)), ...input };
+      state.services.push(service);
+      log(state, { sq: `Shërbim i ri: ${service.name.sq}`, en: `Service added: ${service.name.en}` });
+      return service;
+    }),
+
+  updateService: (id, raw) =>
     runStaff((state) => {
       const service = state.services.find((s) => s.id === id);
       if (!service) throw new ApiError("not_found");
-      if (patch.minutes !== undefined) {
-        if (!isIntegerBetween(patch.minutes, BLOCK_MINUTES, 240) || patch.minutes % BLOCK_MINUTES !== 0) throw new ApiError("invalid");
-        service.minutes = patch.minutes;
-      }
-      if (patch.priceEur !== undefined) {
-        if (!isIntegerBetween(patch.priceEur, 0, 1000)) throw new ApiError("invalid");
-        service.priceEur = patch.priceEur;
-      }
-      if (patch.active !== undefined) service.active = patch.active;
+      const input = parseServiceInput(raw);
+      if (!input) throw new ApiError("invalid");
+      Object.assign(service, input);
       log(state, { sq: `Shërbimi u ndryshua: ${service.name.sq}`, en: `Service changed: ${service.name.en}` });
       return service;
     }),

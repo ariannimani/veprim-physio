@@ -25,6 +25,9 @@ export type PaymentStatus = "pending" | "paid" | "clinic" | "refund_due" | "refu
 
 export type Patient = { name: string; phone: string; email: string };
 
+/** What staff can set on a service. */
+export type ServiceInput = Omit<ServiceRecord, "id">;
+
 export type Appointment = {
   /** The booking reference shown to patients and staff, e.g. "VT-1042". */
   id: string;
@@ -134,10 +137,13 @@ export type ClinicApi = {
   createStaffBooking(input: StaffBookingInput): Promise<Appointment>;
   reschedule(id: string, date: DateKey, time: string): Promise<Appointment>;
   cancel(id: string): Promise<Appointment>;
+  /** Brings a cancelled appointment back, at its original time or a new one, if that time is free. */
+  restore(id: string, date: DateKey, time: string): Promise<Appointment>;
   markPaid(id: string): Promise<Appointment>;
   markRefunded(id: string): Promise<Appointment>;
   listPatients(): Promise<PatientSummary[]>;
-  updateService(id: string, patch: Partial<Pick<ServiceRecord, "minutes" | "priceEur" | "active">>): Promise<ServiceRecord>;
+  createService(input: ServiceInput): Promise<ServiceRecord>;
+  updateService(id: string, input: ServiceInput): Promise<ServiceRecord>;
   setHours(hours: DayHours[]): Promise<void>;
   addBlockedDate(blocked: BlockedDate): Promise<void>;
   removeBlockedDate(date: DateKey): Promise<void>;

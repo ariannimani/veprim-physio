@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { isLocale, locales } from "@/lib/i18n";
+import { siteUrl } from "@/lib/site";
 import { fontClasses } from "../fonts";
 import "../globals.css";
 
 export const metadata: Metadata = {
+  // Makes share-preview image links absolute.
+  metadataBase: new URL(siteUrl),
   title: {
     default: "Veprim Tigani Physiotherapy",
     template: "%s · Veprim Tigani Physiotherapy",

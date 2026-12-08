@@ -62,7 +62,7 @@ export function SiteHeader({ lang }: { lang: Locale }) {
       data-menu-open={open ? "" : undefined}
       className="sticky top-0 z-20 border-b border-line bg-ground/95 backdrop-blur-md"
     >
-      <div className="relative mx-auto flex max-w-[1200px] items-center gap-2 px-4 py-2.5 nav:gap-6 nav:px-6 nav:py-3.5">
+      <div className="relative mx-auto flex max-w-[1200px] items-center gap-2 px-4 py-2.5 sm:px-6 nav:gap-6 nav:py-3.5">
         <Link href={`/${lang}/`} onClick={close} className="mr-auto flex min-h-12 items-center no-underline">
           <Logo className="max-nav:scale-90 max-nav:origin-left" />
         </Link>
@@ -72,8 +72,10 @@ export function SiteHeader({ lang }: { lang: Locale }) {
           id="site-menu"
           className={cn(
             "nav:contents",
-            "max-nav:absolute max-nav:inset-x-0 max-nav:top-full max-nav:z-10 max-nav:flex-col max-nav:gap-3 max-nav:border-b max-nav:border-line max-nav:bg-ground max-nav:px-4 max-nav:pt-2.5 max-nav:pb-5 max-nav:shadow-float",
-            open ? "max-nav:flex" : "max-nav:hidden",
+            "max-nav:absolute max-nav:inset-x-0 max-nav:top-full max-nav:z-10 max-nav:flex max-nav:flex-col max-nav:gap-3 max-nav:border-b max-nav:border-line max-nav:bg-ground max-nav:px-4 max-nav:pt-2.5 sm:max-nav:px-6 max-nav:pb-5 max-nav:shadow-float",
+            // The panel slides down and fades in, and back out. `invisible` keeps the closed menu away from the keyboard and screen readers.
+            "max-nav:transition-[opacity,translate,visibility] max-nav:duration-200 max-nav:ease-out",
+            open ? "max-nav:visible max-nav:translate-y-0 max-nav:opacity-100" : "max-nav:invisible max-nav:-translate-y-3 max-nav:opacity-0",
           )}
         >
           <nav aria-label={t.nav} className="flex gap-1 max-nav:flex-col max-nav:gap-0.5">
@@ -88,11 +90,14 @@ export function SiteHeader({ lang }: { lang: Locale }) {
               <LocaleLink key={locale} locale={locale} href={`/${locale}/${rest}`} current={locale === lang} onClick={close} />
             ))}
           </div>
+          {/* On phones the booking button lives in the menu: next to the logo it made the bar wider than the screen. */}
+          <Link href={`/${lang}/book/`} onClick={close} className={buttonClass({ className: "w-full nav:hidden" })}>
+            {t.book}
+          </Link>
         </div>
 
-        <Link href={`/${lang}/book/`} onClick={close} className={buttonClass({ size: "sm", className: "nav:min-h-12 nav:px-6" })}>
-          <span className="max-nav:hidden">{t.book}</span>
-          <span className="nav:hidden">{t.bookShort}</span>
+        <Link href={`/${lang}/book/`} onClick={close} className={buttonClass({ size: "sm", className: "min-h-12 px-6 max-nav:hidden" })}>
+          {t.book}
         </Link>
 
         <button
@@ -110,7 +115,7 @@ export function SiteHeader({ lang }: { lang: Locale }) {
       </div>
 
       {/* Dims the page under the open phone menu; a tap on it closes the menu. */}
-      {open ? <div aria-hidden="true" onClick={close} className="absolute inset-x-0 top-full h-dvh bg-ink/40 nav:hidden" /> : null}
+      <div aria-hidden="true" onClick={close} className={cn("absolute inset-x-0 top-full h-dvh bg-ink/40 transition-[opacity,visibility] duration-200 nav:hidden", open ? "visible opacity-100" : "invisible opacity-0")} />
     </header>
   );
 }

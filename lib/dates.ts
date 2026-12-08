@@ -4,7 +4,7 @@ import type { Locale } from "./i18n";
 
 /*
  * Dates are handled as plain "YYYY-MM-DD" keys and times as "HH:MM" strings,
- * always meaning clinic local time (Europe/Belgrade). Nothing here depends on
+ * always meaning clinic local time (Europe/Tirane). Nothing here depends on
  * the visitor's own time zone, so a patient abroad sees the same slots.
  */
 export type DateKey = string;
@@ -89,6 +89,12 @@ export function clinicNow(now: Date = new Date()): { date: DateKey; minutes: num
 export function formatLongDate(key: DateKey, lang: Locale) {
   const { year, month, day } = parseKey(key);
   return `${weekdayNames[lang][isoWeekday(key) - 1]}, ${day} ${monthNames[lang][month - 1]} ${year}`;
+}
+
+/** "Mar, 9 dhjetor 2026" / "Tue, 9 December 2026": a full date that fits a form field. */
+export function formatMediumDate(key: DateKey, lang: Locale) {
+  const { year, month, day } = parseKey(key);
+  return `${weekdayShort[lang][isoWeekday(key) - 1]}, ${day} ${monthNames[lang][month - 1]} ${year}`;
 }
 
 /** "Mar 9 dhj" / "Tue 9 Dec". */

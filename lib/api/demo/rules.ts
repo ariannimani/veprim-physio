@@ -1,5 +1,5 @@
-import { isBookable } from "../../booking/slots";
-import { clinicNow, isDateKey, isoWeekday, isTime, type DateKey } from "../../dates";
+import { isBookable, overlaps } from "../../booking/slots";
+import { clinicNow, isDateKey, isoWeekday, isTime, toMinutes, type DateKey } from "../../dates";
 import { isEmail, isName, isPhone } from "../../validation";
 import { ApiError, type Appointment, type Patient, type ServiceRecord } from "../types";
 import type { State, StoredAppointment } from "./state";
@@ -37,15 +37,23 @@ export function assertOpenAndFree(slot: ReturnType<typeof slotInput>, time: stri
   if (!isBookable({ ...slot, time })) throw new ApiError("slot_taken");
 }
 
-function validPatient(patient: Patient, emailRequired: boolean) {
-  const emailOk = patient.email.trim() === "" ? !emailRequired : isEmail(patient.email);
-  return isName(patient.name) && isPhone(patient.phone) && emailOk;
+/** Refuses (`slot_taken`) when another live appointment overlaps this one's time. The date may be in the past. */
+export function assertNoClash(state: State, appointment: StoredAppointment) {
+  const start = toMinutes(appointment.time);
+  if (busyOn(state, appointment.date, appointment.id).some((other) => overlaps(start, appointment.minutes, toMinutes(other.time), other.minutes))) throw new ApiError("slot_taken");
+}
+
+/** Online bookings need an email and a phone; staff bookings may leave either empty. */
+function validPatient(patient: Patient, contactRequired: boolean) {
+  const emailOk = patient.email.trim() === "" ? !contactRequired : isEmail(patient.email);
+  const phoneOk = patient.phone.trim() === "" ? !contactRequired : isPhone(patient.phone);
+  return isName(patient.name) && phoneOk && emailOk;
 }
 
 type BookingDetails = { date: DateKey; time: string; patient: Patient };
 
-export function validBooking(input: BookingDetails, emailRequired: boolean) {
-  return isDateKey(input.date) && isTime(input.time) && validPatient(input.patient, emailRequired);
+export function validBooking(input: BookingDetails, contactRequired: boolean) {
+  return isDateKey(input.date) && isTime(input.time) && validPatient(input.patient, contactRequired);
 }
 
 /** Adds an appointment for `service`, copying its duration and price as they are now. */

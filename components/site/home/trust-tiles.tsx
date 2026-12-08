@@ -3,7 +3,7 @@ import { Section } from "@/components/site/section";
 import type { Locale } from "@/lib/i18n";
 import type { HomeCopy } from "@/data/home";
 
-const tile = "flex min-h-80 flex-col justify-end gap-2.5 rounded-lg p-7 no-underline transition-transform duration-300 hover:-translate-y-1.5";
+const tile = "flex min-h-80 flex-col justify-end gap-2.5 rounded-lg p-5 sm:p-7 no-underline transition-transform duration-300 hover:-translate-y-1.5";
 
 /** A large coloured tile that links into the booking flow. The classes set its colours. */
 function LinkTile({ href, className, labelClassName, label, title }: { href: string; className: string; labelClassName: string; label: string; title: string }) {
@@ -27,7 +27,7 @@ const stars = [0, 1, 2, 3, 4];
 
 function RatingTile({ note }: { note: string }) {
   return (
-    <div className="flex min-h-80 flex-col items-center justify-center gap-2.5 rounded-lg bg-surface p-7 text-center">
+    <div className="flex min-h-80 flex-col items-center justify-center gap-2.5 rounded-lg bg-surface p-5 sm:p-7 text-center">
       <span className="font-display text-7xl leading-none tracking-[-0.03em]">[X.X]</span>
       <span aria-hidden="true" className="flex gap-1 text-star">
         {stars.map((star) => (

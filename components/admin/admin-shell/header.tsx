@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { clinicTimeZone } from "@/data/clinic";
+import { PlusIcon } from "../parts";
 import { cn } from "@/lib/cn";
 import { clinicNow, formatLongDate } from "@/lib/dates";
 import { locales, type Locale } from "@/lib/i18n";
@@ -23,6 +24,9 @@ function LanguageLink({ locale, path, current }: { locale: Locale; path: string;
   );
 }
 
+/** "Add appointment" belongs with the diary: the calendar ("") and the appointments list. */
+const addAppointmentOn: AdminSection[] = ["", "appointments"];
+
 /** The page title, the "add appointment" button and the language switch. `path` is the current path without its language. */
 export function AdminHeader({ lang, t, section, path, onAdd }: { lang: Locale; t: AdminCopy; section: AdminSection; path: string; onAdd: () => void }) {
   return (
@@ -34,12 +38,12 @@ export function AdminHeader({ lang, t, section, path, onAdd }: { lang: Locale; t
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button size="sm" onClick={onAdd}>
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          {t.addAppt}
-        </Button>
+        {addAppointmentOn.includes(section) ? (
+          <Button size="sm" onClick={onAdd}>
+            <PlusIcon />
+            {t.addAppt}
+          </Button>
+        ) : null}
         {api.mode === "demo" ? <Badge tone="pending">{t.demo}</Badge> : null}
         <div role="group" aria-label={t.language} className="flex gap-0.5 rounded-pill bg-surface-tint p-1">
           {locales.map((locale) => (

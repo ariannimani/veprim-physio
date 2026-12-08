@@ -10,6 +10,7 @@ import { useAdmin } from "../context";
 import { AppointmentFacts } from "./appointment-facts";
 import { DateField, FieldRow, TimeField } from "./fields";
 import { errorText, useStaffSlots } from "./use-staff-slots";
+import { useFreeDays } from "./use-free-days";
 
 export function AppointmentDialog({ appointment: initial, onClose }: { appointment: Appointment; onClose: () => void }) {
   const { t, changed } = useAdmin();
@@ -21,11 +22,14 @@ export function AppointmentDialog({ appointment: initial, onClose }: { appointme
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const { slots, load } = useStaffSlots(initial.id);
+  const free = useFreeDays(initial.serviceId, initial.id);
   const editable = appointment.status !== "cancelled";
+  // The appointment's own day can always be picked again, even once it has passed or filled up.
+  const freeDays = { ...free, isDisabled: (day: string) => (editable && day === appointment.date ? false : free.isDisabled(day)) };
 
   useEffect(() => {
-    // Loads the free times for the appointment's own day when the dialog opens.
-    if (initial.status !== "cancelled") void load(initial.serviceId, initial.date);
+    // Loads the free times for the appointment's own day when the dialog opens (a cancelled one needs them to be restored).
+    void load(initial.serviceId, initial.date);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -72,6 +76,11 @@ export function AppointmentDialog({ appointment: initial, onClose }: { appointme
               {t.markRefunded}
             </Button>
           ) : null}
+          {!editable ? (
+            <Button size="sm" onClick={() => act(() => api.restore(appointment.id, date, time), () => void load(appointment.serviceId, date))} disabled={busy || !time || !isDateKey(date)}>
+              {t.restore}
+            </Button>
+          ) : null}
           {editable ? (
             <Button size="sm" onClick={() => act(() => api.reschedule(appointment.id, date, time), () => setSaved(true))} disabled={busy || !moved || !time || !isDateKey(date)}>
               {t.saveRs}
@@ -82,36 +91,39 @@ export function AppointmentDialog({ appointment: initial, onClose }: { appointme
     >
       <AppointmentFacts appointment={appointment} />
 
-      {editable ? (
-        <div className="flex flex-col gap-3 border-t border-line pt-4">
-          <strong>{t.reschedule}</strong>
-          <FieldRow>
-            <DateField
-              value={date}
-              onChange={(value) => {
-                setDate(value);
-                setTime("");
-                setSaved(false);
-                setError(null);
-                void load(appointment.serviceId, value);
-              }}
-            />
-            <TimeField
-              slots={slots}
-              value={time}
-              onChange={(value) => {
-                setTime(value);
-                setSaved(false);
-              }}
-            />
-          </FieldRow>
-          {saved ? (
-            <p role="status" className="text-sm font-semibold text-ink-label">
-              {t.rsOk}
-            </p>
-          ) : null}
+      <div className="flex flex-col gap-3 border-t border-line pt-4">
+        <strong>{editable ? t.reschedule : t.restore}</strong>
+        {editable ? null : <p className="type-small text-ink-muted">{t.restoreNote}</p>}
+        <FieldRow>
+          <DateField
+            freeDays={freeDays}
+            value={date}
+            onChange={(value) => {
+              setDate(value);
+              // Back on its own day, the appointment's own time comes back with it.
+              setTime(editable && value === appointment.date ? appointment.time : "");
+              setSaved(false);
+              setError(null);
+              void load(appointment.serviceId, value);
+            }}
+          />
+          <TimeField
+            slots={slots}
+            // On its own day, a live appointment's time is always offered, even after it has passed.
+            current={editable && date === appointment.date ? appointment.time : undefined}
+            value={time}
+            onChange={(value) => {
+              setTime(value);
+              setSaved(false);
+            }}
+          />
+        </FieldRow>
+        {saved ? (
+          <p role="status" className="text-sm font-semibold text-ink-label">
+            {t.rsOk}
+          </p>
+        ) : null}
         </div>
-      ) : null}
 
       {error ? <Notice tone="error">{error}</Notice> : null}
 

@@ -1,7 +1,8 @@
 "use client";
 
+import { useRef } from "react";
 import { useFocusOnChange } from "@/hooks/use-focus-on-change";
-import { Notice } from "@/components/ui/notice";
+import { Notice, RetryNotice } from "@/components/ui/notice";
 import { Stepper } from "@/components/ui/stepper";
 import { api } from "@/lib/api";
 import { formatLongDate } from "@/lib/dates";
@@ -11,7 +12,8 @@ import { Confirmation } from "./confirmation";
 import { bookingCopy } from "@/data/booking";
 import { DateTimeStep } from "./date-time-step";
 import { DetailsStep } from "./details-step";
-import { LoadingBlocks, RetryNotice, StepActions, type DetailEntry } from "./parts";
+import { BookingSkeleton } from "./booking-skeleton";
+import { StepActions, type DetailEntry } from "./parts";
 import { HoldExpired, PaymentStep } from "./payment-step";
 import { ReviewStep } from "./review-step";
 import { ServiceStep } from "./service-step";
@@ -26,8 +28,21 @@ export function BookingFlow({ lang }: { lang: Locale }) {
   const flow = useBookingFlow(lang, loaded);
   const heading = useFocusOnChange<HTMLHeadingElement>(`${flow.step}-${flow.expired}`);
 
+  const card = useRef<HTMLElement>(null);
+
+  function next() {
+    flow.next();
+    // If the step refused to move on, go to the first thing to fix: it may be out of view under the button bar.
+    requestAnimationFrame(() => {
+      const problem = card.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+      if (!problem) return;
+      problem.focus({ preventScroll: true });
+      problem.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
+  }
+
   if (data === "loading") {
-    return <LoadingBlocks label={t.loading} count={3} className="flex flex-col gap-3" blockClassName="h-24 animate-pulse rounded-lg bg-surface-tint" />;
+    return <BookingSkeleton label={t.loading} />;
   }
 
   if (!loaded) {
@@ -61,7 +76,8 @@ export function BookingFlow({ lang }: { lang: Locale }) {
       <Stepper label={t.progress} steps={t.steps} current={step - 1} />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <section aria-live="polite" className="flex min-w-0 flex-col gap-6 rounded-lg bg-surface p-[clamp(1.25rem,3vw,2.5rem)]">
+        {/* On wide screens the card keeps a minimum height, so its foot and the buttons there do not move between steps. */}
+        <section ref={card} aria-live="polite" className="flex min-w-0 flex-col gap-6 rounded-lg bg-surface p-[clamp(1.25rem,3vw,2.5rem)] lg:min-h-168">
           {flow.notice ? <Notice tone="error">{flow.notice}</Notice> : null}
 
           {step === 1 ? <ServiceStep t={t} lang={lang} headingRef={heading} services={loaded.services} serviceId={flow.serviceId} onPick={flow.pickService} /> : null}
@@ -111,12 +127,11 @@ export function BookingFlow({ lang }: { lang: Locale }) {
 
           {step <= 4 ? (
             <StepActions
-              className="flex flex-wrap justify-between gap-3 border-t border-line pt-5"
               backLabel={t.back}
               onBack={flow.back}
               backDisabled={step === 1 || busy}
               nextLabel={busy ? t.reserving : step === 4 ? t.toPay : t.next}
-              onNext={flow.next}
+              onNext={next}
               nextDisabled={busy || (step === 1 && !service) || (step === 2 && !(date && time))}
               busy={busy}
             />

@@ -1,13 +1,13 @@
 import type { ReactNode, Ref } from "react";
 import { Button } from "@/components/ui/button";
-import { Notice } from "@/components/ui/notice";
+import { cn } from "@/lib/cn";
 
 type HeadingRef = Ref<HTMLHeadingElement>;
 
 /** A step's heading. It takes focus when the step changes, hence the ref and tabIndex. */
 export function StepHeading({ headingRef, display, children }: { headingRef: HeadingRef; display?: boolean; children: ReactNode }) {
   return (
-    <h2 ref={headingRef} tabIndex={-1} className={display ? "type-display-md outline-none" : "type-heading-md outline-none"}>
+    <h2 ref={headingRef} tabIndex={-1} className={cn("scroll-mt-28 outline-none", display ? "type-display-md" : "type-heading-md")}>
       {children}
     </h2>
   );
@@ -15,7 +15,7 @@ export function StepHeading({ headingRef, display, children }: { headingRef: Hea
 
 export function Panel({ title, children, headingRef }: { title: string; children: ReactNode; headingRef: HeadingRef }) {
   return (
-    <div className="flex animate-rise flex-col gap-5">
+    <div className="flex grow animate-rise flex-col gap-5">
       <StepHeading headingRef={headingRef}>{title}</StepHeading>
       {children}
     </div>
@@ -38,17 +38,6 @@ export function LoadingBlocks({ label, count, className, blockClassName }: { lab
         <SkeletonBlock key={i} className={blockClassName} />
       ))}
     </div>
-  );
-}
-
-export function RetryNotice({ message, retryLabel, onRetry }: { message: string; retryLabel: string; onRetry: () => void }) {
-  return (
-    <Notice tone="error" className="items-start gap-3">
-      {message}
-      <Button size="sm" variant="quiet" onClick={onRetry}>
-        {retryLabel}
-      </Button>
-    </Notice>
   );
 }
 
@@ -75,7 +64,6 @@ export function DetailList({ entries, className, wrap }: { entries: readonly Det
 }
 
 type StepActionsProps = {
-  className: string;
   backLabel: string;
   onBack: () => void;
   backDisabled: boolean;
@@ -86,10 +74,27 @@ type StepActionsProps = {
   busy: boolean;
 };
 
-/** The Back and Continue pair at the foot of a step. */
-export function StepActions({ className, backLabel, onBack, backDisabled, nextLabel, onNext, nextDisabled, busy }: StepActionsProps) {
+/** The booking card's padding, which the action bar reaches across. */
+const cardPad = "clamp(1.25rem,3vw,2.5rem)";
+
+/**
+ * The Back and Continue pair at the foot of a step.
+ *
+ * Steps differ a lot in height, so a bar at the end of the content would move
+ * with every step. This one stays at the bottom of the screen while the card
+ * runs below it, and settles at the card's foot once that is in view: the
+ * buttons are always in the same place and never need scrolling to reach.
+ */
+export function StepActions({ backLabel, onBack, backDisabled, nextLabel, onNext, nextDisabled, busy }: StepActionsProps) {
   return (
-    <div className={className}>
+    <div
+      className={cn(
+        "sticky bottom-0 z-10 mt-auto flex flex-wrap justify-between gap-3 rounded-b-lg border-t border-line bg-surface pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
+        // A soft fade above the bar: content that runs under it visibly continues, instead of ending at a hard edge.
+        "before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:mb-px before:h-8 before:bg-linear-to-t before:from-surface before:to-transparent",
+      )}
+      style={{ marginInline: `calc(-1 * ${cardPad})`, marginBottom: `calc(-1 * ${cardPad})`, paddingInline: cardPad }}
+    >
       <Button variant="quiet" onClick={onBack} disabled={backDisabled}>
         {backLabel}
       </Button>

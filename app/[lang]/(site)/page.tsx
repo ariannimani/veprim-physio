@@ -9,7 +9,7 @@ import { ServicesPreview } from "@/components/site/home/services-preview";
 import { Testimonials } from "@/components/site/home/testimonials";
 import { TrustTiles } from "@/components/site/home/trust-tiles";
 import { WhyUs } from "@/components/site/home/why-us";
-import { services } from "@/data/services";
+import { launchServices } from "@/data/services";
 import { pageMetadata } from "@/lib/metadata";
 import { localeFrom } from "@/lib/params";
 
@@ -22,13 +22,13 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">): Promis
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const lang = await localeFrom(params);
   const t = homeCopy[lang];
-  const featured = services.filter((service) => service.featured);
+  const featured = launchServices.filter((service) => service.featured);
 
   return (
     <>
       <Hero lang={lang} t={t} />
       <PhysioIntro lang={lang} t={t} />
-      <ServicesPreview lang={lang} t={t} featured={featured} />
+      <ServicesPreview lang={lang} t={t} />
       <WhyUs t={t} />
       <HowItWorks t={t} />
       <TrustTiles lang={lang} t={t} />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { clearOpeningHours } from "@/components/site/use-opening-hours";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { api } from "@/lib/api";
@@ -43,6 +44,8 @@ export function HoursEditor({ initial }: { initial: DayHours[] }) {
     setBusy(true);
     try {
       await api.setHours(hours);
+      // The public pages in this tab must not keep showing the old hours.
+      clearOpeningHours();
       setMessage({ tone: "ok", text: t.hoursSaved });
       changed();
     } catch {

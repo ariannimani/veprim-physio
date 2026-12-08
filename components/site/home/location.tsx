@@ -2,12 +2,9 @@ import { MapPlaceholder, Panel, Section } from "@/components/site/section";
 import { ButtonLink } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/card";
 import { contact } from "@/data/clinic";
+import { OpeningHoursLines } from "@/components/site/opening-hours";
 import type { Locale } from "@/lib/i18n";
 import type { HomeCopy } from "@/data/home";
-
-function HourLine({ children }: { children: string }) {
-  return <span className="block">{children}</span>;
-}
 
 export function Location({ lang, t }: { lang: Locale; t: HomeCopy }) {
   return (
@@ -26,9 +23,7 @@ export function Location({ lang, t }: { lang: Locale; t: HomeCopy }) {
           <dd className="font-semibold [overflow-wrap:anywhere]">{contact.email}</dd>
           <dt className="text-ink-muted">{t.hours}</dt>
           <dd className="font-semibold">
-            {t.hourLines.map((line) => (
-              <HourLine key={line}>{line}</HourLine>
-            ))}
+            <OpeningHoursLines lang={lang} closedLabel={t.hoursClosed} />
           </dd>
         </dl>
         <ButtonLink href={`/${lang}/book/`}>{t.cta}</ButtonLink>

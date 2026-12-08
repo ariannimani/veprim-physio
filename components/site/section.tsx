@@ -5,12 +5,12 @@ import { PinIcon } from "./icons";
 
 /** A page section at the site's content width, with the standard gap above it. */
 export function Section({ className, ...props }: ComponentProps<"section">) {
-  return <section className={cn("mx-auto w-full max-w-[1200px] px-6 pt-[clamp(4rem,9vw,8.5rem)]", className)} {...props} />;
+  return <section data-reveal="" className={cn("mx-auto w-full max-w-[1200px] px-4 pt-[clamp(4rem,9vw,8.5rem)] sm:px-6", className)} {...props} />;
 }
 
 /** A section for a coloured band that runs wider than the content width. The band itself goes inside. */
 export function BandSection({ children }: { children: ReactNode }) {
-  return <section className="px-4 pt-[clamp(4rem,9vw,8.5rem)]">{children}</section>;
+  return <section data-reveal="" className="px-4 pt-[clamp(4rem,9vw,8.5rem)]">{children}</section>;
 }
 
 export function SectionHeading({ eyebrow, title, className }: { eyebrow: string; title: ReactNode; className?: string }) {
@@ -25,7 +25,7 @@ export function SectionHeading({ eyebrow, title, className }: { eyebrow: string;
 /** The opening block of an inner page: label, page title and a lead paragraph. */
 export function PageIntro({ eyebrow, title, lead }: { eyebrow: string; title: string; lead?: string }) {
   return (
-    <section className="mx-auto flex w-full max-w-[1200px] animate-rise flex-col gap-6 px-6 pt-[clamp(3rem,7vw,6.5rem)]">
+    <section className="mx-auto flex w-full max-w-[1200px] animate-rise flex-col gap-6 px-4 sm:px-6 pt-[clamp(3rem,7vw,6.5rem)]">
       <Eyebrow>{eyebrow}</Eyebrow>
       <h1 className="type-display-lg max-w-[18ch] text-balance sm:max-w-[22ch]">{title}</h1>
       {lead ? <p className="type-body-lg max-w-160 text-ink-muted">{lead}</p> : null}
@@ -52,7 +52,7 @@ const panelGap = { 5: "gap-5", 6: "gap-6" };
 
 /** A white panel with generous padding: one topic with its heading, details and a button. */
 export function Panel({ gap, children }: { gap: keyof typeof panelGap; children: ReactNode }) {
-  return <div className={`flex flex-col items-start ${panelGap[gap]} rounded-lg bg-surface p-[clamp(1.75rem,4vw,3.25rem)]`}>{children}</div>;
+  return <div className={`flex flex-col items-start ${panelGap[gap]} rounded-lg bg-surface p-[clamp(1.25rem,4vw,3.25rem)]`}>{children}</div>;
 }
 
 export type Note = { title: string; body: ReactNode };
@@ -69,7 +69,7 @@ function NoteItem({ note }: { note: Note }) {
 /** A row of three short notes on one white panel. */
 export function NoteRow({ notes }: { notes: Note[] }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-x-10 gap-y-6 rounded-lg bg-surface p-7 sm:p-10">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-x-10 gap-y-6 rounded-lg bg-surface p-5 sm:p-10">
       {notes.map((note) => (
         <NoteItem key={note.title} note={note} />
       ))}

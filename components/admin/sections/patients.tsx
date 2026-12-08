@@ -3,9 +3,9 @@
 import { Notice } from "@/components/ui/notice";
 import { api, type PatientSummary } from "@/lib/api";
 import { formatShortDate } from "@/lib/dates";
-import { useLoad } from "@/hooks/use-load";
-import { useAdmin } from "../context";
+import { useAdmin, useAdminLoad } from "../context";
 import { ListHeader, Loadable, Panel, PhoneLink } from "../parts";
+import { ListSkeleton } from "../skeletons";
 
 function PatientRow({ patient: p }: { patient: PatientSummary }) {
   const { t, lang } = useAdmin();
@@ -28,12 +28,12 @@ function PatientRow({ patient: p }: { patient: PatientSummary }) {
 
 export function PatientsSection() {
   const { t, version } = useAdmin();
-  const state = useLoad(() => api.listPatients(), [version]);
+  const state = useAdminLoad(() => api.listPatients(), [version]);
 
   return (
     <div className="flex animate-rise flex-col gap-4">
       <Notice>{t.patNote}</Notice>
-      <Loadable state={state}>
+      <Loadable state={state} skeleton={<ListSkeleton columns="md:grid-cols-[1.3fr_1fr_1.6fr_0.6fr_1fr]" />}>
         {(patients) =>
           patients.length === 0 ? (
             <Panel className="text-ink-muted">{t.noPatients}</Panel>
@@ -41,7 +41,7 @@ export function PatientsSection() {
             <ul className="grid gap-2 md:block md:overflow-hidden md:rounded-lg md:border md:border-line md:bg-surface">
               <ListHeader columns="grid-cols-[1.3fr_1fr_1.6fr_0.6fr_1fr]" labels={[t.patient, t.phone, "Email", t.visits, t.nextAppt]} />
               {patients.map((p) => (
-                <PatientRow key={p.phone} patient={p} />
+                <PatientRow key={p.phone || `name:${p.name}`} patient={p} />
               ))}
             </ul>
           )

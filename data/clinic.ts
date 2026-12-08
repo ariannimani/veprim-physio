@@ -13,7 +13,8 @@ export const openingHours: Record<number, { open: string; close: string } | null
   7: null,
 };
 
-export const clinicTimeZone = "Europe/Belgrade";
+/** The IANA name, spelled "Tirane" (not "Tirana"): browsers and the Worker reject any other spelling. */
+export const clinicTimeZone = "Europe/Tirane";
 
 /*
  * Contact details. The bracketed values are placeholders the clinic has not

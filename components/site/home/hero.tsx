@@ -19,7 +19,7 @@ export function Hero({ lang, t }: { lang: Locale; t: HomeCopy }) {
   return (
     <section className="p-4">
       <div className="flex flex-wrap overflow-hidden rounded-lg bg-surface-teal">
-        <div className="flex flex-[1_1_460px] animate-rise flex-col items-start justify-center gap-6 px-[clamp(1.5rem,5vw,5rem)] py-[clamp(2.25rem,6vw,6rem)]">
+        <div className="stagger-rise flex flex-[1_1_460px] flex-col items-start justify-center gap-6 px-[clamp(1.25rem,5vw,5rem)] py-[clamp(2.25rem,6vw,6rem)]">
           <Eyebrow>{t.eyebrow}</Eyebrow>
           <h1 className="type-display-xl">
             {t.h1[0]}
@@ -39,7 +39,7 @@ export function Hero({ lang, t }: { lang: Locale; t: HomeCopy }) {
             ))}
           </ul>
         </div>
-        <Photo alt={t.heroAlt} src="/photos/hero.jpg" className="min-h-[clamp(380px,48vw,680px)] flex-[1_1_380px] rounded-none" />
+        <Photo alt={t.heroAlt} src="/photos/hero.jpg" priority className="min-h-[clamp(380px,48vw,680px)] flex-[1_1_380px] rounded-none" />
       </div>
     </section>
   );

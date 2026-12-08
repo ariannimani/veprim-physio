@@ -46,7 +46,7 @@ export function SiteFooter({ lang }: { lang: Locale }) {
 
   return (
     <footer className="mt-auto bg-brand-deep text-on-brand">
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-12 px-6 pt-18 pb-8">
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-12 px-4 sm:px-6 pt-18 pb-8">
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-10">
           <div className="flex flex-col gap-4">
             <Logo variant="onDark" />

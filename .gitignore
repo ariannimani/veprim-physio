@@ -43,3 +43,6 @@ next-env.d.ts
 # cloudflare
 /.wrangler/
 .dev.vars
+
+# Staff login SQL holds a password hash; it is created, applied and deleted.
+staff.sql

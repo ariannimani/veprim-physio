@@ -20,6 +20,7 @@ export type AppointmentRow = {
   status: Appointment["status"];
   payment: Appointment["payment"];
   source: Appointment["source"];
+  lang: string;
   token_hash: string | null;
   hold_expires_at: number | null;
 };

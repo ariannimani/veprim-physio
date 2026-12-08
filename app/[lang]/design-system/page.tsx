@@ -3,13 +3,13 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, Eyebrow } from "@/components/ui/card";
-import { Field, Input, Select } from "@/components/ui/field";
+import { Field, Input } from "@/components/ui/field";
 import { Logo } from "@/components/ui/logo";
 import { Notice } from "@/components/ui/notice";
 import { Photo } from "@/components/ui/photo";
 import { ServiceCard } from "@/components/ui/service-card";
 import { Stepper } from "@/components/ui/stepper";
-import { DialogDemo, TimeSlotsDemo } from "./demos";
+import { DateInputDemo, DialogDemo, SelectDemo, TimeSlotsDemo } from "./demos";
 import { ColourSwatches, TypeSamples } from "./tokens";
 import { bookingSteps } from "@/data/design-system";
 
@@ -81,14 +81,9 @@ export default async function DesignSystemPage({ params }: PageProps<"/[lang]/de
           <Field label="Email" error="Shkruani një adresë emaili të vlefshme.">
             {(ids) => <Input {...ids} type="email" defaultValue="arta@" />}
           </Field>
-          <Field label="Data">{(ids) => <Input {...ids} type="date" defaultValue="2026-12-09" />}</Field>
+          <Field label="Data">{(ids) => <DateInputDemo {...ids} lang="sq" />}</Field>
           <Field label="Shërbimi" hint="Çmimi dhe kohëzgjatja shfaqen pranë emrit.">
-            {(ids) => (
-              <Select {...ids}>
-                <option>Vlerësim fillestar · 45 min · 25 €</option>
-                <option>Terapi manuale · 45 min · 30 €</option>
-              </Select>
-            )}
+            {(ids) => <SelectDemo {...ids} choices={["Vlerësim fillestar · 45 min · 25 €", "Terapi manuale · 45 min · 30 €"]} />}
           </Field>
         </div>
       </Section>
@@ -106,7 +101,7 @@ export default async function DesignSystemPage({ params }: PageProps<"/[lang]/de
 
       <Section title="Notices">
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4">
-          <Notice>Oraret shfaqen sipas kohës lokale të klinikës (Europe/Belgrade).</Notice>
+          <Notice>Oraret shfaqen sipas kohës lokale të klinikës (Europe/Tirane).</Notice>
           <Notice tone="demo" title="Mënyra demo">
             TEB Virtual POS nuk është lidhur ende.
           </Notice>

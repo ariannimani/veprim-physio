@@ -2,12 +2,12 @@ import { summarisePatients } from "../../booking/patients";
 import { computeSlots } from "../../booking/slots";
 import { clinicNow, isDateKey, isTime } from "../../dates";
 import { ApiError, type ClinicApi } from "../types";
-import { addAppointment, assertOpenAndFree, find, slotInput, strip, validBooking } from "./rules";
+import { addAppointment, assertNoClash, assertOpenAndFree, find, slotInput, strip, validBooking } from "./rules";
 import { log, runStaff } from "./state";
 
 type AppointmentsApi = Pick<
   ClinicApi,
-  "listAppointments" | "getStaffSlots" | "createStaffBooking" | "reschedule" | "cancel" | "markPaid" | "markRefunded" | "listPatients"
+  "listAppointments" | "getStaffSlots" | "createStaffBooking" | "reschedule" | "cancel" | "restore" | "markPaid" | "markRefunded" | "listPatients"
 >;
 
 /** The staff diary: every operation here needs a signed-in session. */
@@ -52,6 +52,29 @@ export const appointmentsApi: AppointmentsApi = {
         appointment.payment = appointment.payment === "paid" ? "refund_due" : "none";
         log(state, { sq: `${id}: u anulua`, en: `${id}: cancelled` });
       }
+      return strip(appointment);
+    }),
+
+  restore: (id, date, time) =>
+    runStaff((state) => {
+      const appointment = find(state, id);
+      if (appointment.status !== "cancelled" || !isDateKey(date) || !isTime(time)) throw new ApiError("invalid");
+      if (date === appointment.date && time === appointment.time) {
+        // Back to its own time: only a clash with another appointment stops it,
+        // so a mistaken cancellation can be undone even after the time has passed.
+        assertNoClash(state, appointment);
+      } else {
+        // To a new time: the same rules as rescheduling.
+        const slot = slotInput(state, appointment.serviceId, date, true, id);
+        slot.minutes = appointment.minutes;
+        assertOpenAndFree(slot, time);
+      }
+      appointment.date = date;
+      appointment.time = time;
+      appointment.status = "confirmed";
+      // Money that was never refunded still counts; otherwise the patient pays at the clinic.
+      appointment.payment = appointment.payment === "refund_due" ? "paid" : "clinic";
+      log(state, { sq: `${id}: u rikthye në ${date} ${time}`, en: `${id}: restored to ${date} ${time}` });
       return strip(appointment);
     }),
 

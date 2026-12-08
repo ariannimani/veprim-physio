@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { formatLongDate, isoWeekday, parseKey, toMinutes, type DateKey } from "@/lib/dates";
 import { weekdayShort } from "@/data/dates";
 import { useAdmin } from "../context";
-import { serviceName } from "../parts";
+import { scrollToSaved, serviceName } from "../parts";
 import { isClosed, timeAxis } from "./helpers";
 
 /** Pixels per minute on the vertical axis. */
@@ -36,14 +36,17 @@ function HourLabel({ minute, start }: { minute: number; start: number }) {
 
 function AppointmentBlock({ appointment: a, start, onOpen }: { appointment: Appointment; start: number; onOpen: (a: Appointment) => void }) {
   const ctx = useAdmin();
+  const saved = ctx.justSaved?.id === a.id;
   return (
     <button
       type="button"
+      ref={saved ? scrollToSaved : undefined}
       onClick={() => onOpen(a)}
       aria-label={`${a.time} ${a.patient.name}, ${serviceName(a, ctx)}, ${ctx.t.status[a.status]}`}
       className={cn(
         "absolute inset-x-1 flex flex-col overflow-hidden rounded-[10px] border-l-4 px-2 py-1 text-left text-xs leading-tight hover:brightness-95",
         a.status === "pending" ? "border-dashed border-pending-ink bg-pending text-pending-ink" : "border-brand bg-confirmed text-ink",
+        saved && "z-10 animate-blink ring-3 ring-accent",
       )}
       style={{ top: (toMinutes(a.time) - start) * SCALE + 1, height: a.minutes * SCALE - 2 }}
     >

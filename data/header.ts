@@ -4,7 +4,6 @@ export const headerCopy = {
     language: "Gjuha",
     menu: "Menyja",
     book: "Rezervo terminin",
-    bookShort: "Rezervo",
     links: [
       ["", "Ballina"],
       ["about", "Rreth nesh"],
@@ -17,7 +16,6 @@ export const headerCopy = {
     language: "Language",
     menu: "Menu",
     book: "Book appointment",
-    bookShort: "Book",
     links: [
       ["", "Home"],
       ["about", "About"],

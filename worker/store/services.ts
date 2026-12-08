@@ -1,5 +1,5 @@
-import { BLOCK_MINUTES } from "../../lib/booking/slots";
-import { isIntegerBetween } from "../../lib/validation";
+import type { ServiceInput } from "../../lib/api/types";
+import { parseServiceInput, serviceId } from "../../lib/booking/services";
 import { Failure, type Env } from "../http";
 import { auditStatement } from "./audit";
 import { toService, type ServiceRow } from "./rows";
@@ -14,17 +14,28 @@ export async function getService(env: Env, id: string) {
   return row ? toService(row) : null;
 }
 
-export async function updateService(env: Env, id: string, patch: Record<string, unknown>, actor: string) {
-  const service = await getService(env, id);
-  if (!service) throw new Failure("not_found");
-  const minutes = patch.minutes ?? service.minutes;
-  const price = patch.priceEur ?? service.priceEur;
-  const active = patch.active ?? service.active;
-  const valid = isIntegerBetween(minutes, BLOCK_MINUTES, 240) && minutes % BLOCK_MINUTES === 0 && isIntegerBetween(price, 0, 1000) && typeof active === "boolean";
-  if (!valid) throw new Failure("invalid");
+const columns = (input: ServiceInput) => [input.name.sq, input.name.en, input.summary.sq, input.summary.en, input.minutes, input.priceEur, input.active ? 1 : 0];
+
+export async function createService(env: Env, body: unknown, actor: string) {
+  const input = parseServiceInput(body);
+  if (!input) throw new Failure("invalid");
+  const { results } = await env.DB.prepare("SELECT id FROM services").all<{ id: string }>();
+  const id = serviceId(input.name.en, results.map((row) => row.id));
   await env.DB.batch([
-    env.DB.prepare("UPDATE services SET minutes = ?2, price_eur = ?3, active = ?4 WHERE id = ?1").bind(id, minutes, price, active ? 1 : 0),
-    auditStatement(env, actor, `Shërbimi u ndryshua: ${service.name.sq}`, `Service changed: ${service.name.en}`),
+    // New services go to the end of the list.
+    env.DB.prepare("INSERT INTO services (id, name_sq, name_en, summary_sq, summary_en, minutes, price_eur, active, sort) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, (SELECT COALESCE(MAX(sort), 0) + 1 FROM services))").bind(id, ...columns(input)),
+    auditStatement(env, actor, `Shërbim i ri: ${input.name.sq}`, `Service added: ${input.name.en}`),
+  ]);
+  return (await getService(env, id))!;
+}
+
+export async function updateService(env: Env, id: string, body: unknown, actor: string) {
+  if (!(await getService(env, id))) throw new Failure("not_found");
+  const input = parseServiceInput(body);
+  if (!input) throw new Failure("invalid");
+  await env.DB.batch([
+    env.DB.prepare("UPDATE services SET name_sq = ?2, name_en = ?3, summary_sq = ?4, summary_en = ?5, minutes = ?6, price_eur = ?7, active = ?8 WHERE id = ?1").bind(id, ...columns(input)),
+    auditStatement(env, actor, `Shërbimi u ndryshua: ${input.name.sq}`, `Service changed: ${input.name.en}`),
   ]);
   return (await getService(env, id))!;
 }

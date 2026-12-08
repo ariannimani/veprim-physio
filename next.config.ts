@@ -10,6 +10,12 @@ import type { NextConfig } from "next";
  * Cache Components and Partial Prefetching are off because static export does
  * not support them yet (see node_modules/next/dist/docs/app/guides/static-exports.md).
  */
+// A live build without the real address would publish a sitemap and share
+// previews that point at localhost.
+if (process.env.NEXT_PUBLIC_API_MODE === "live" && !process.env.NEXT_PUBLIC_SITE_URL) {
+  throw new Error("Set NEXT_PUBLIC_SITE_URL (e.g. https://example.com) when building with NEXT_PUBLIC_API_MODE=live.");
+}
+
 const nextConfig: NextConfig = {
   output: "export",
   // /sq/about/ -> /sq/about/index.html, which static hosts serve without rewrites.

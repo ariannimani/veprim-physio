@@ -64,7 +64,6 @@ export function PaymentStep({ t, headingRef, provider, countdown, total, decline
       ) : null}
       <p className="type-small text-ink-muted">{t.payNote}</p>
       <StepActions
-        className="flex flex-wrap justify-between gap-3"
         backLabel={t.back}
         onBack={onBack}
         backDisabled={busy}

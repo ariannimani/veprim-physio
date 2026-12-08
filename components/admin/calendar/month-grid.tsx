@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { daysInMonth, formatLongDate, isoWeekday, parseKey, toKey, type DateKey } from "@/lib/dates";
 import { weekdayShort } from "@/data/dates";
 import { useAdmin } from "../context";
+import { scrollToSaved } from "../parts";
 import { isClosed } from "./helpers";
 
 function WeekdayLabel({ short, full }: { short: string; full: string }) {
@@ -22,16 +23,19 @@ function LeadingCell() {
 }
 
 function MonthDay({ date, today, count, closed, onOpenDay }: { date: DateKey; today: DateKey; count: number; closed: boolean; onOpenDay: (date: DateKey) => void }) {
-  const { t, lang } = useAdmin();
+  const { t, lang, justSaved } = useAdmin();
+  const saved = justSaved?.date === date;
   return (
     <button
       type="button"
+      ref={saved ? scrollToSaved : undefined}
       onClick={() => onOpenDay(date)}
       aria-label={`${formatLongDate(date, lang)}, ${closed && !count ? t.closedDay : `${count} ${t.apptsLong}`}`}
       className={cn(
         "flex min-h-16 flex-col items-start gap-1 rounded-sm border p-1.5 text-left hover:brightness-95 sm:min-h-22 sm:p-2.5",
         closed ? "bg-ground" : "bg-surface",
         date === today ? "border-brand" : "border-line",
+        saved && "animate-blink ring-3 ring-accent",
       )}
     >
       <strong className="text-sm">{parseKey(date).day}</strong>

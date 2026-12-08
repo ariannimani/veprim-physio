@@ -4,10 +4,10 @@ import { api } from "@/lib/api";
 import { daysInMonth, isoWeekday, parseKey, toKey } from "@/lib/dates";
 import { weekdayShort } from "@/data/dates";
 import { formatEur } from "@/lib/format";
-import { useLoad } from "@/hooks/use-load";
-import { useAdmin } from "../context";
+import { useAdmin, useAdminLoad } from "../context";
 import { Loadable, Panel } from "../parts";
 import { useToday } from "@/hooks/use-today";
+import { ReportsSkeleton } from "../skeletons";
 
 function KpiCard({ label, value }: { label: string; value: string }) {
   return (
@@ -47,10 +47,10 @@ export function ReportsSection() {
   const { t, lang, version, services } = useAdmin();
   const today = useToday();
   const { year, month } = parseKey(today);
-  const state = useLoad(() => api.listAppointments({ from: toKey(year, month, 1), to: toKey(year, month, daysInMonth(year, month)) }), [today, version]);
+  const state = useAdminLoad(() => api.listAppointments({ from: toKey(year, month, 1), to: toKey(year, month, daysInMonth(year, month)) }), [today, version]);
 
   return (
-    <Loadable state={state}>
+    <Loadable state={state} skeleton={<ReportsSkeleton />}>
       {(all) => {
         const paid = all.filter((a) => a.payment === "paid");
         const live = all.filter((a) => a.status !== "cancelled");

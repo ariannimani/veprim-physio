@@ -18,14 +18,15 @@ export type Service = {
 };
 
 /*
- * The clinic's services as shown on the public pages.
+ * The services the clinic launched with, and the photo and long description
+ * of each.
  *
- * These are the launch defaults. Once the booking API is connected, the
- * database is the source of truth for names, durations and prices: the
- * booking flow and the admin read them from the API, and this list is
- * regenerated from it when the site is rebuilt.
+ * The database is the source of truth for which services exist and for their
+ * names, durations and prices; the public pages fetch them from the booking
+ * API. This list supplies the photos and long descriptions, seeds the demo,
+ * and stands in (without prices) if the booking API cannot be reached.
  */
-export const services: Service[] = [
+export const launchServices: Service[] = [
   {
     id: "assessment",
     minutes: 45,
