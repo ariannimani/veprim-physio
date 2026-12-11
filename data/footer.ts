@@ -12,6 +12,7 @@ export const footerCopy = {
     terms: "Kushtet e përdorimit",
     cancel: "Anulimi dhe rimbursimi",
     staff: "Hyrja për stafin",
+    craftedBy: "Krijuar nga",
   },
   en: {
     blurb: "Private, one-to-one physiotherapy in a calm setting in Peja.",
@@ -26,5 +27,6 @@ export const footerCopy = {
     terms: "Terms of use",
     cancel: "Cancellation and refunds",
     staff: "Staff sign-in",
+    craftedBy: "Crafted by",
   },
 };

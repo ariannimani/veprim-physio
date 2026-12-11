@@ -67,6 +67,12 @@ export function SiteFooter({ lang }: { lang: Locale }) {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-brand-line pt-6 text-[13px] text-on-brand-muted">
           <span>© {new Date().getFullYear()} Veprim Tigani Physiotherapy · {contact.city[lang]}</span>
+          <span>
+            {t.craftedBy}{" "}
+            <a href="https://sueagency.com/" target="_blank" rel="noopener" className="underline underline-offset-[3px] hover:text-on-brand">
+              SueAgency
+            </a>
+          </span>
           <Link href={`${base}/admin/`} className="flex min-h-11 items-center text-on-brand-muted underline underline-offset-[3px]">
             {t.staff}
           </Link>
